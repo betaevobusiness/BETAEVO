@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile containing PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "createdAt", "updatedAt"]
+    },
+    "DeliveryAddress": {
+      "title": "DeliveryAddress",
+      "description": "Saved customer shipping address.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "mobile": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "houseNo": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "street": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "landmark": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "pinCode": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "mobile", "houseNo", "street", "city", "state", "pinCode", "country", "isDefault", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer purchase order with immutable delivery address snapshot and payment/fulfilment tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "items": { "type": "array" },
+        "shippingAddress": { "type": "object" },
+        "subtotalInr": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "discountInr": { "type": "number" },
+        "shippingInr": { "type": "number" },
+        "taxInr": { "type": "number" },
+        "finalAmountInr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["razorpay", "stripe", "cashfree"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING_PAYMENT", "PAYMENT_INITIATED", "PAID", "FAILED", "CANCELLED"] },
+        "paymentReference": { "type": "string", "maxLength": 160 },
+        "paidAt": { "type": "string", "format": "date-time" },
+        "orderStatus": { "type": "string" },
+        "trackingNumber": { "type": "string", "maxLength": 120 },
+        "trackingUrl": { "type": "string", "maxLength": 500 },
+        "deliveredAt": { "type": "string", "format": "date-time" },
+        "exchangeDeadlineAt": { "type": "string", "format": "date-time" },
+        "timeline": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "customerEmail", "items", "shippingAddress", "subtotalInr", "discountInr", "shippingInr", "taxInr", "finalAmountInr", "paymentMethod", "paymentStatus", "orderStatus", "timeline", "createdAt", "updatedAt"]
+    },
+    "CouponRecord": {
+      "title": "CouponRecord",
+      "description": "Coupon definition and atomic successful-order redemption counter.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "discountInr": { "type": "number" },
+        "maxSuccessfulOrders": { "type": "number" },
+        "successfulRedemptions": { "type": "number" },
+        "perCustomerLimit": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "discountInr", "maxSuccessfulOrders", "successfulRedemptions", "perCustomerLimit", "active", "updatedAt"]
+    },
+    "CouponRedemption": {
+      "title": "CouponRedemption",
+      "description": "Confirmed paid-order redemption of a coupon.",
+      "type": "object",
+      "properties": {
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerEmail": { "type": "string", "maxLength": 254 },
+        "discountInr": { "type": "number" },
+        "redeemedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["couponCode", "orderId", "userId", "customerEmail", "discountInr", "redeemedAt"]
+    },
+    "ExchangeRequest": {
+      "title": "ExchangeRequest",
+      "description": "Customer 15-day exchange claim linked to a delivered order with private evidence metadata.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 254 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "productId": { "type": "string", "maxLength": 120 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "quantity": { "type": "number" },
+        "orderDate": { "type": "string", "maxLength": 80 },
+        "deliveredAt": { "type": "string", "maxLength": 80 },
+        "exchangeDeadlineAt": { "type": "string", "maxLength": 80 },
+        "shippingAddress": { "type": "object" },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "evidenceFiles": { "type": "array" },
+        "status": { "type": "string" },
+        "rejectionReason": { "type": "string", "maxLength": 1000 },
+        "adminResponse": { "type": "string", "maxLength": 1000 },
+        "history": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "userId", "customerName", "customerEmail", "productName", "quantity", "deliveredAt", "exchangeDeadlineAt", "shippingAddress", "reason", "description", "evidenceFiles", "status", "history", "createdAt", "updatedAt"]
+    },
+    "PrivateNote": {
+      "title": "PrivateNote",
+      "description": "Admin-only internal note isolated from customers.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorEmail": { "type": "string", "maxLength": 254 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorEmail", "note", "createdAt"]
+    },
+    "ProductReview": {
+      "title": "ProductReview",
+      "description": "Customer rating, review, and optional feedback with moderation status.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rating": { "type": "number" },
+        "title": { "type": "string", "maxLength": 140 },
+        "comment": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "feedback": { "type": "string", "maxLength": 1500 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "verifiedPurchase": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Hidden"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "userId", "authorName", "rating", "comment", "verifiedPurchase", "status", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support request or AI chatbot escalation ticket.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 254 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "enum": ["AI_ESCALATION", "SUPPORT_FORM"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "messages": { "type": "array" },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Urgent"] },
+        "status": { "type": "string", "enum": ["New", "Open", "Under Review", "Contact Required", "Resolved", "Closed"] },
+        "contactedCustomer": { "type": "boolean" },
+        "resolution": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerName", "customerEmail", "source", "category", "summary", "messages", "priority", "status", "contactedCustomer", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit record.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 254 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "targetType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Configurable store settings for support email, shipping, taxes, and exchange policy.",
+      "type": "object",
+      "properties": {
+        "supportEmail": { "type": "string", "maxLength": 254 },
+        "shippingInr": { "type": "number" },
+        "taxRate": { "type": "number" },
+        "exchangeWindowDays": { "type": "number" },
+        "exchangePolicyNote": { "type": "string", "maxLength": 2000 },
+        "razorpayEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["supportEmail", "shippingInr", "taxRate", "exchangeWindowDays", "razorpayEnabled", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "Admin role grants checked by security rules." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private customer profile documents." },
+    "/users/{userId}/addresses/{addressId}": { "schema": { "$ref": "#/entities/DeliveryAddress" }, "description": "Customer saved delivery addresses." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/OrderRecord" }, "description": "Customer orders with immutable delivery snapshots." },
+    "/coupons/{couponCode}": { "schema": { "$ref": "#/entities/CouponRecord" }, "description": "Coupon config and successful-order counters." },
+    "/couponRedemptions/{redemptionId}": { "schema": { "$ref": "#/entities/CouponRedemption" }, "description": "Confirmed paid-order coupon redemptions." },
+    "/couponUserClaims/{claimId}": { "schema": { "$ref": "#/entities/CouponRedemption" }, "description": "One-per-customer coupon redemption lock." },
+    "/exchanges/{exchangeId}": { "schema": { "$ref": "#/entities/ExchangeRequest" }, "description": "15-day exchange requests and status history." },
+    "/exchanges/{exchangeId}/privateNotes/{noteId}": { "schema": { "$ref": "#/entities/PrivateNote" }, "description": "Admin-only internal exchange notes." },
+    "/reviews/{reviewId}": { "schema": { "$ref": "#/entities/ProductReview" }, "description": "Product ratings, reviews, and feedback." },
+    "/supportTickets/{ticketId}": { "schema": { "$ref": "#/entities/SupportTicket" }, "description": "Support tickets and AI escalations." },
+    "/supportTickets/{ticketId}/privateNotes/{noteId}": { "schema": { "$ref": "#/entities/PrivateNote" }, "description": "Admin-only internal support ticket notes." },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Immutable admin audit log." },
+    "/settings/{settingId}": { "schema": { "$ref": "#/entities/StoreSettings" }, "description": "Configurable store settings." }
+  }
+}

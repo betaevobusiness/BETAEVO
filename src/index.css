@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+@theme {
+  --color-midnight: #080b12;
+  --color-footer-black: #05070d;
+  --color-navy-rich: #10182a;
+  --color-navy-charcoal: #151c2b;
+  --color-border-subtle: #303644;
+  --color-cream: #f5efe3;
+  --color-silver-muted: #a7abb5;
+  --color-coral: #f27c72;
+  --color-coral-hover: #e56a60;
+  --font-display: "Sora", "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #080b12;
+  color: #f5efe3;
+}
+
+html {
+  background-color: #080b12;
+  overflow-x: clip;
+  scroll-behavior: auto;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #080b12;
+  color: #f5efe3;
+  overflow-x: clip;
+  min-height: 100svh;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.font-display-tracking {
+  letter-spacing: -0.032em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #f27c72;
+  outline-offset: 2px;
+}
+
+/* Scroll reveal primitives */
+.reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 0.78s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-item.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-scale {
+  opacity: 0;
+  transform: scale(0.965) translate3d(0, 14px, 0);
+  transition:
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-scale.is-visible {
+  opacity: 1;
+  transform: scale(1) translate3d(0, 0, 0);
+}
+
+/* Line & word mask reveal */
+.mask-line-inner {
+  transform: translate3d(0, 108%, 0);
+  transition: transform 0.86s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mask-line-inner.is-visible {
+  transform: translate3d(0, 0, 0);
+}
+
+.word-reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.word-reveal-item.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Staggered mobile menu links */
+@keyframes menu-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.menu-link-stagger {
+  opacity: 0;
+  animation: menu-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Lenis smooth scroll base rules */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item,
+  .reveal-scale,
+  .mask-line-inner,
+  .word-reveal-item,
+  .menu-link-stagger {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .be-logo-draw {
+    stroke-dashoffset: 0 !important;
+    fill-opacity: 1 !important;
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

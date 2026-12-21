@@ -1,0 +1,820 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Loader2,
+  Lock,
+  MapPin,
+  RefreshCcw,
+  ShieldCheck,
+  Tag,
+} from 'lucide-react';
+import {
+  FLAGSHIP_PRICE_INR,
+  formatInr,
+  TOP100_COUPON,
+} from '../config/commerce';
+import { commerceService } from '../services/commerceService';
+import {
+  CheckoutPriceCalculation,
+  PAYMENT_GATEWAYS,
+  paymentService,
+} from '../services/paymentService';
+import {
+  AppView,
+  CartItem,
+  DeliveryAddress,
+  OrderRecord,
+  PaymentMethodId,
+  StoreSettingsRecord,
+  UserProfile,
+} from '../types/app';
+import { ProductPhoto } from './ProductPhoto';
+
+interface CheckoutViewProps {
+  items: CartItem[];
+  currentUser: UserProfile | null;
+  storeSettings: StoreSettingsRecord;
+  onNavigate: (view: AppView) => void;
+  onOrderCreated: () => void;
+  onOpenExchangePolicy: () => void;
+}
+
+export function CheckoutView({
+  items,
+  currentUser,
+  storeSettings,
+  onNavigate,
+  onOrderCreated,
+  onOpenExchangePolicy,
+}: CheckoutViewProps) {
+  const [savedAddresses, setSavedAddresses] = useState<DeliveryAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('NEW');
+  const [saveToBook, setSaveToBook] = useState(true);
+
+  const [fullName, setFullName] = useState(currentUser?.fullName || '');
+  const [mobile, setMobile] = useState(currentUser?.phone || '');
+  const [houseNo, setHouseNo] = useState('');
+  const [street, setStreet] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [pinCode, setPinCode] = useState('');
+  const [country, setCountry] = useState('India');
+
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCode, setAppliedCode] = useState('');
+  const [priceCalc, setPriceCalc] = useState<CheckoutPriceCalculation | null>(
+    null,
+  );
+  const [couponBusy, setCouponBusy] = useState(false);
+
+  const [paymentMethod, setPaymentMethod] =
+    useState<PaymentMethodId>('razorpay');
+  const [razorpayConfigured, setRazorpayConfigured] = useState(false);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    id: string;
+    shippingAddress: OrderRecord['shippingAddress'];
+    subtotalInr: number;
+    couponCode: string | null;
+    discountInr: number;
+    shippingInr: number;
+    taxInr: number;
+    finalAmountInr: number;
+    gatewayMessage: string;
+  } | null>(null);
+
+  const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
+
+  const recomputePrice = useCallback(
+    async (codeToApply: string) => {
+      const qty = Math.max(1, totalQty);
+      const [couponStatus, alreadyUsed] = await Promise.all([
+        commerceService.getTop100CouponStatus(),
+        currentUser
+          ? commerceService.hasUserRedeemedTop100(currentUser.id)
+          : Promise.resolve(false),
+      ]);
+      const result = await paymentService.calculateCheckout({
+        quantity: qty,
+        couponCode: codeToApply,
+        successfulRedemptions: couponStatus.successfulRedemptions,
+        customerAlreadyRedeemed: alreadyUsed,
+        shippingInr: storeSettings.shippingInr,
+        taxRate: storeSettings.taxRate,
+      });
+      setPriceCalc(result);
+      return result;
+    },
+    [
+      totalQty,
+      currentUser,
+      storeSettings.shippingInr,
+      storeSettings.taxRate,
+    ],
+  );
+
+  useEffect(() => {
+    paymentService
+      .getPublicConfig()
+      .then((cfg) => setRazorpayConfigured(cfg.razorpayConfigured))
+      .catch(() => setRazorpayConfigured(false));
+  }, []);
+
+  useEffect(() => {
+    if (totalQty > 0) {
+      void recomputePrice(appliedCode);
+    }
+  }, [totalQty, appliedCode, recomputePrice]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setSavedAddresses([]);
+      setSelectedAddressId('NEW');
+      return;
+    }
+    setFullName((prev) => prev || currentUser.fullName);
+    setMobile((prev) => prev || currentUser.phone || '');
+    commerceService
+      .listAddresses(currentUser.id)
+      .then((list) => {
+        setSavedAddresses(list);
+        const def = list.find((a) => a.isDefault) || list[0];
+        if (def) setSelectedAddressId(def.id);
+      })
+      .catch(() => {
+        setSavedAddresses([]);
+      });
+  }, [currentUser]);
+
+  const handleApplyCoupon = async () => {
+    setError(null);
+    setCouponBusy(true);
+    try {
+      const code = couponInput.trim().toUpperCase();
+      const res = await recomputePrice(code);
+      if (res.couponStatus === 'applied') {
+        setAppliedCode(code);
+      } else {
+        setAppliedCode('');
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not verify coupon right now.',
+      );
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponInput('');
+    setAppliedCode('');
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (items.length === 0) {
+      setError('Your shopping bag is currently empty.');
+      return;
+    }
+    if (!currentUser) {
+      setError('Please sign in to place your order and save your delivery details.');
+      return;
+    }
+
+    let snapshotAddress: OrderRecord['shippingAddress'];
+    if (selectedAddressId !== 'NEW') {
+      const picked = savedAddresses.find((a) => a.id === selectedAddressId);
+      if (!picked) {
+        setError('Please choose a valid delivery address.');
+        return;
+      }
+      snapshotAddress = {
+        fullName: picked.fullName,
+        mobile: picked.mobile,
+        houseNo: picked.houseNo,
+        street: picked.street,
+        landmark: picked.landmark,
+        city: picked.city,
+        state: picked.state,
+        pinCode: picked.pinCode,
+        country: picked.country,
+      };
+    } else {
+      if (
+        !fullName.trim() ||
+        !mobile.trim() ||
+        !houseNo.trim() ||
+        !street.trim() ||
+        !city.trim() ||
+        !state.trim() ||
+        !pinCode.trim()
+      ) {
+        setError('Please fill in all required delivery address fields.');
+        return;
+      }
+      snapshotAddress = {
+        fullName: fullName.trim(),
+        mobile: mobile.trim(),
+        houseNo: houseNo.trim(),
+        street: street.trim(),
+        landmark: landmark.trim(),
+        city: city.trim(),
+        state: state.trim(),
+        pinCode: pinCode.trim(),
+        country: country.trim() || 'India',
+      };
+    }
+
+    setBusy(true);
+    try {
+      const finalCalc = await recomputePrice(appliedCode);
+
+      if (selectedAddressId === 'NEW' && saveToBook) {
+        await commerceService
+          .saveAddress(currentUser.id, {
+            ...snapshotAddress,
+            isDefault: savedAddresses.length === 0,
+          })
+          .catch(() => {
+            // Non-blocking save to address book
+          });
+      }
+
+      const orderId = await commerceService.createOrder({
+        user: currentUser,
+        customerPhone: snapshotAddress.mobile,
+        shippingAddress: snapshotAddress,
+        items: items.map((i) => ({
+          productId: i.productId,
+          sku: i.sku,
+          name: i.name,
+          finishLabel: i.finishLabel,
+          quantity: i.quantity,
+          unitPriceInr: FLAGSHIP_PRICE_INR,
+          imageSrc: i.imageSrc,
+        })),
+        subtotalInr: finalCalc.subtotalInr,
+        couponCode: finalCalc.appliedCouponCode,
+        discountInr: finalCalc.discountInr,
+        shippingInr: finalCalc.shippingInr,
+        taxInr: finalCalc.taxInr,
+        finalAmountInr: finalCalc.finalAmountInr,
+        paymentMethod,
+      });
+
+      const gwResult = await paymentService.createRazorpayOrder(
+        orderId,
+        finalCalc.finalAmountInr,
+      );
+
+      setConfirmedOrder({
+        id: orderId,
+        shippingAddress: snapshotAddress,
+        subtotalInr: finalCalc.subtotalInr,
+        couponCode: finalCalc.appliedCouponCode,
+        discountInr: finalCalc.discountInr,
+        shippingInr: finalCalc.shippingInr,
+        taxInr: finalCalc.taxInr,
+        finalAmountInr: finalCalc.finalAmountInr,
+        gatewayMessage: gwResult.message,
+      });
+      onOrderCreated();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to place your order right now. Please try again.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (confirmedOrder) {
+    return (
+      <section className="mx-auto min-h-[82vh] max-w-3xl px-5 pb-24 pt-32 text-[#F5EFE3]">
+        <div className="rounded-2xl border border-emerald-500/35 bg-[#10182A] p-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
+              <CheckCircle2 className="h-6 w-6" />
+            </div>
+            <div>
+              <p className="font-mono text-xs uppercase tracking-wider text-emerald-300">
+                Order Created · Payment Pending
+              </p>
+              <h1 className="font-display text-2xl font-bold text-[#F5EFE3]">
+                {confirmedOrder.id}
+              </h1>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-[#F27C72]/40 bg-[#F27C72]/10 p-4 text-xs leading-relaxed text-[#F5EFE3]">
+            <p className="font-semibold text-[#F27C72]">
+              Razorpay Payment Pending Activation
+            </p>
+            <p className="mt-1 text-[#A7ABB5]">
+              {confirmedOrder.gatewayMessage} No charge has been processed, and any coupon discount ({TOP100_COUPON.code}) is reserved only after confirmed payment.
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-[#303644] bg-[#080B12]/60 p-4 text-xs">
+              <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
+                Delivery Address Snapshot
+              </p>
+              <p className="mt-2 leading-relaxed text-[#F5EFE3]">
+                {confirmedOrder.shippingAddress.fullName}
+                <br />
+                {confirmedOrder.shippingAddress.houseNo},{' '}
+                {confirmedOrder.shippingAddress.street}
+                {confirmedOrder.shippingAddress.landmark
+                  ? `, ${confirmedOrder.shippingAddress.landmark}`
+                  : ''}
+                <br />
+                {confirmedOrder.shippingAddress.city},{' '}
+                {confirmedOrder.shippingAddress.state} —{' '}
+                {confirmedOrder.shippingAddress.pinCode}
+                <br />
+                Mobile: {confirmedOrder.shippingAddress.mobile}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#303644] bg-[#080B12]/60 p-4 text-xs">
+              <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
+                Order Breakdown
+              </p>
+              <dl className="mt-2 space-y-1.5 text-[#A7ABB5]">
+                <div className="flex justify-between">
+                  <dt>Subtotal</dt>
+                  <dd className="font-mono text-[#F5EFE3]">
+                    {formatInr(confirmedOrder.subtotalInr)}
+                  </dd>
+                </div>
+                {confirmedOrder.discountInr > 0 && (
+                  <div className="flex justify-between text-[#F27C72]">
+                    <dt>Coupon ({confirmedOrder.couponCode})</dt>
+                    <dd className="font-mono">
+                      -{formatInr(confirmedOrder.discountInr)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <dt>Shipping</dt>
+                  <dd className="font-mono text-[#F5EFE3]">
+                    {confirmedOrder.shippingInr > 0
+                      ? formatInr(confirmedOrder.shippingInr)
+                      : 'Free'}
+                  </dd>
+                </div>
+                <div className="flex justify-between border-t border-[#303644] pt-2 font-semibold text-[#F5EFE3]">
+                  <dt>Total Payable</dt>
+                  <dd className="font-mono">
+                    {formatInr(confirmedOrder.finalAmountInr)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#303644] pt-5">
+            <button
+              type="button"
+              onClick={onOpenExchangePolicy}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A7ABB5] underline underline-offset-4 hover:text-[#F27C72]"
+            >
+              <RefreshCcw className="h-3.5 w-3.5" />
+              15-Day Exchange Policy &amp; Terms
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('account')}
+              className="rounded-lg bg-[#F27C72] px-5 py-2.5 text-xs font-semibold text-[#080B12] hover:bg-[#E56A60]"
+            >
+              View in My Orders
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const displaySubtotal =
+    priceCalc?.subtotalInr ?? totalQty * FLAGSHIP_PRICE_INR;
+  const displayDiscount = priceCalc?.discountInr ?? 0;
+  const displayShipping = priceCalc?.shippingInr ?? storeSettings.shippingInr;
+  const displayTax = priceCalc?.taxInr ?? 0;
+  const displayFinal =
+    priceCalc?.finalAmountInr ??
+    Math.max(0, displaySubtotal - displayDiscount) + displayShipping + displayTax;
+
+  return (
+    <section className="min-h-[85svh] bg-[#080B12] pb-28 pt-32 text-[#F5EFE3] sm:pt-36">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+        <button
+          type="button"
+          onClick={() => onNavigate('product-detail')}
+          className="mb-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#A7ABB5] transition-colors hover:text-[#F5EFE3]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to BE-001</span>
+        </button>
+
+        <div className="max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#F27C72]">
+            Checkout
+          </p>
+          <h1 className="font-display font-display-tracking mt-3 text-3xl font-extrabold text-[#F5EFE3] sm:text-5xl">
+            Complete Your Order
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#A7ABB5]">
+            No card numbers or CVVs are collected on this website. Hosted Razorpay payment activation is pending.
+          </p>
+        </div>
+
+        {!currentUser && (
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#F27C72]/40 bg-[#10182A] p-5">
+            <p className="text-sm text-[#F5EFE3]">
+              Sign in to link this order to your account, use saved addresses, and redeem <span className="font-mono text-[#F27C72]">TOP100</span>.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('login')}
+              className="rounded-lg bg-[#F27C72] px-5 py-2 text-xs font-semibold text-[#080B12] hover:bg-[#E56A60]"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
+
+        <form
+          onSubmit={handleSubmitOrder}
+          noValidate
+          className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12"
+        >
+          <div className="space-y-6 lg:col-span-7">
+            {/* Delivery Address */}
+            <div className="rounded-2xl border border-[#303644] bg-[#151C2B] p-6 sm:p-8">
+              <div className="flex items-center gap-2.5">
+                <MapPin className="h-4 w-4 text-[#F27C72]" />
+                <h2 className="font-display text-lg font-bold text-[#F5EFE3]">
+                  Delivery Address
+                </h2>
+              </div>
+
+              {savedAddresses.length > 0 && (
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {savedAddresses.map((addr) => {
+                    const active = selectedAddressId === addr.id;
+                    return (
+                      <label
+                        key={addr.id}
+                        className={`cursor-pointer rounded-xl border p-4 text-xs transition ${
+                          active
+                            ? 'border-[#F27C72] bg-[#10182A]'
+                            : 'border-[#303644] bg-[#080B12] hover:border-[#F5EFE3]/35'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="radio"
+                            name="savedAddr"
+                            checked={active}
+                            onChange={() => setSelectedAddressId(addr.id)}
+                            className="accent-[#F27C72]"
+                          />
+                          <span className="font-semibold text-[#F5EFE3]">
+                            {addr.fullName}
+                          </span>
+                          {addr.isDefault && (
+                            <span className="ml-auto font-mono text-[10px] text-[#F27C72]">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 pl-5 leading-relaxed text-[#A7ABB5]">
+                          {addr.houseNo}, {addr.street}, {addr.city}, {addr.state} — {addr.pinCode}
+                        </p>
+                      </label>
+                    );
+                  })}
+                  <label
+                    className={`cursor-pointer rounded-xl border p-4 text-xs transition ${
+                      selectedAddressId === 'NEW'
+                        ? 'border-[#F27C72] bg-[#10182A]'
+                        : 'border-[#303644] bg-[#080B12] hover:border-[#F5EFE3]/35'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="savedAddr"
+                        checked={selectedAddressId === 'NEW'}
+                        onChange={() => setSelectedAddressId('NEW')}
+                        className="accent-[#F27C72]"
+                      />
+                      <span className="font-semibold text-[#F5EFE3]">
+                        Use a new delivery address
+                      </span>
+                    </div>
+                  </label>
+                </div>
+              )}
+
+              {selectedAddressId === 'NEW' && (
+                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <input
+                    placeholder="Full name *"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="Mobile number *"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="Flat / House No. *"
+                    value={houseNo}
+                    onChange={(e) => setHouseNo(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="Street / Area *"
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="Landmark (optional)"
+                    value={landmark}
+                    onChange={(e) => setLandmark(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none sm:col-span-2"
+                  />
+                  <input
+                    placeholder="City *"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="State *"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="PIN Code *"
+                    value={pinCode}
+                    onChange={(e) => setPinCode(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  <input
+                    placeholder="Country"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="h-11 rounded-xl border border-[#303644] bg-[#080B12] px-4 text-sm text-[#F5EFE3] focus:border-[#F27C72] focus:outline-none"
+                  />
+                  {currentUser && (
+                    <label className="flex items-center gap-2 text-xs text-[#A7ABB5] sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={saveToBook}
+                        onChange={(e) => setSaveToBook(e.target.checked)}
+                        className="accent-[#F27C72]"
+                      />
+                      Save this address to My Addresses for future orders
+                    </label>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Hosted Payment Gateway Selector */}
+            <div className="rounded-2xl border border-[#303644] bg-[#151C2B] p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Lock className="h-4 w-4 text-[#F27C72]" />
+                  <h2 className="font-display text-lg font-bold text-[#F5EFE3]">
+                    Hosted Payment Gateway
+                  </h2>
+                </div>
+                <span className="rounded-full border border-[#F27C72]/40 bg-[#F27C72]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#F27C72]">
+                  {razorpayConfigured ? 'Razorpay Ready' : 'Pending Activation'}
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                {PAYMENT_GATEWAYS.map((gw) => {
+                  const selected = paymentMethod === gw.id;
+                  return (
+                    <label
+                      key={gw.id}
+                      className={`flex cursor-pointer items-start gap-3.5 rounded-xl border p-4 transition-colors ${
+                        selected
+                          ? 'border-[#F27C72] bg-[#10182A]'
+                          : 'border-[#303644] bg-[#080B12] hover:border-[#F5EFE3]/35'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value={gw.id}
+                        checked={selected}
+                        onChange={() => setPaymentMethod(gw.id)}
+                        className="mt-1 accent-[#F27C72]"
+                      />
+                      <div>
+                        <p className="text-sm font-semibold text-[#F5EFE3]">
+                          {gw.label}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#A7ABB5]">
+                          {gw.description}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right sticky order summary */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-[#303644] bg-[#10182A] p-6 sm:p-8 lg:sticky lg:top-28">
+              <h2 className="font-display text-lg font-bold text-[#F5EFE3]">
+                Order Summary
+              </h2>
+
+              {items.length === 0 ? (
+                <div className="mt-6 rounded-xl border border-[#303644] bg-[#080B12] p-5 text-center text-xs text-[#A7ABB5]">
+                  Your bag is empty. Add BE-001 to proceed.
+                </div>
+              ) : (
+                <ul className="mt-6 divide-y divide-[#303644]">
+                  {items.map((item) => (
+                    <li
+                      key={item.productId}
+                      className="flex items-center gap-4 py-4 first:pt-0"
+                    >
+                      <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#080B12]">
+                        <ProductPhoto
+                          src={item.imageSrc}
+                          kind={item.imageKind}
+                          alt={item.name}
+                          imgClassName="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-display text-sm font-bold text-[#F5EFE3]">
+                          {item.name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#A7ABB5]">
+                          Qty {item.quantity} · {formatInr(FLAGSHIP_PRICE_INR)} each
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
+                        {formatInr(FLAGSHIP_PRICE_INR * item.quantity)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {/* Coupon Input */}
+              <div className="mt-6 border-t border-[#303644] pt-5">
+                <label
+                  htmlFor="checkout-coupon"
+                  className="flex items-center gap-1.5 text-xs font-medium text-[#A7ABB5]"
+                >
+                  <Tag className="h-3.5 w-3.5 text-[#F27C72]" />
+                  Have a coupon code?
+                </label>
+                <div className="mt-2.5 flex gap-2">
+                  <input
+                    id="checkout-coupon"
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value)}
+                    placeholder={`Enter ${TOP100_COUPON.code}`}
+                    className="flex-1 rounded-xl border border-[#303644] bg-[#080B12] px-3.5 py-2 text-xs uppercase text-[#F5EFE3] placeholder:normal-case placeholder:text-[#A7ABB5]/55 focus:border-[#F27C72] focus:outline-none"
+                  />
+                  {appliedCode ? (
+                    <button
+                      type="button"
+                      onClick={handleRemoveCoupon}
+                      className="rounded-xl border border-[#303644] px-3.5 py-2 text-xs text-[#A7ABB5] hover:text-[#F5EFE3]"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleApplyCoupon()}
+                      disabled={couponBusy}
+                      className="rounded-xl border border-[#F27C72]/50 bg-[#F27C72]/10 px-4 py-2 text-xs font-semibold text-[#F27C72] hover:bg-[#F27C72]/20 disabled:opacity-50"
+                    >
+                      {couponBusy ? 'Checking…' : 'Apply'}
+                    </button>
+                  )}
+                </div>
+                {priceCalc?.couponMessage && (
+                  <p
+                    className={`mt-2 text-[11px] ${
+                      priceCalc.couponStatus === 'applied'
+                        ? 'text-emerald-300'
+                        : 'text-[#F27C72]'
+                    }`}
+                  >
+                    {priceCalc.couponMessage}
+                  </p>
+                )}
+              </div>
+
+              <dl className="mt-6 space-y-2.5 border-t border-[#303644] pt-5 text-xs">
+                <div className="flex items-center justify-between">
+                  <dt className="text-[#A7ABB5]">Subtotal</dt>
+                  <dd className="font-mono text-[#F5EFE3] tabular-nums">
+                    {formatInr(displaySubtotal)}
+                  </dd>
+                </div>
+                {displayDiscount > 0 && (
+                  <div className="flex items-center justify-between text-[#F27C72]">
+                    <dt>Coupon ({priceCalc?.appliedCouponCode})</dt>
+                    <dd className="font-mono tabular-nums">
+                      -{formatInr(displayDiscount)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <dt className="text-[#A7ABB5]">Shipping</dt>
+                  <dd className="font-mono text-[#F5EFE3]">
+                    {displayShipping > 0 ? formatInr(displayShipping) : 'Free'}
+                  </dd>
+                </div>
+                {displayTax > 0 && (
+                  <div className="flex items-center justify-between">
+                    <dt className="text-[#A7ABB5]">Tax</dt>
+                    <dd className="font-mono text-[#F5EFE3]">
+                      {formatInr(displayTax)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between border-t border-[#303644] pt-3 text-sm font-bold text-[#F5EFE3]">
+                  <dt>Total</dt>
+                  <dd className="font-mono tabular-nums">
+                    {formatInr(displayFinal)}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-5 flex items-center justify-between rounded-xl border border-[#303644]/80 bg-[#080B12]/70 px-3.5 py-2.5 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 text-[#F5EFE3]">
+                  <RefreshCcw className="h-3.5 w-3.5 text-[#F27C72]" />
+                  15-Day Exchange Available
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenExchangePolicy}
+                  className="text-[#F27C72] underline underline-offset-4"
+                >
+                  Policy &amp; Terms
+                </button>
+              </div>
+
+              {error && (
+                <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#F27C72]/50 bg-[#080B12] px-4 py-3 text-xs text-[#F27C72]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F27C72] px-6 text-sm font-semibold text-[#080B12] transition-colors hover:bg-[#E56A60] disabled:opacity-60"
+              >
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {busy ? 'Creating Order…' : 'Place Order (Pending Razorpay)'}
+              </button>
+
+              <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#A7ABB5]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#F27C72]" />
+                <span>Zero live charges until Razorpay is activated</span>
+              </p>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}

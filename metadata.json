@@ -1,0 +1,6 @@
+{
+  "name": "BETAEVO",
+  "description": "BETAEVO — Premium wireless earbuds with a pearl-white and mirror-chrome charging case and sculpted curved ear-hook design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
