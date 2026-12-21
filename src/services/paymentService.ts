@@ -122,9 +122,9 @@ export const paymentService = {
       },
       body: JSON.stringify({ orderId, amountInr }),
     });
-    const data = (await res.json()) as ServiceResult;
+    const data = (await res.json().catch(() => ({}))) as Partial<ServiceResult>;
     return {
-      ok: Boolean(data.ok),
+      ok: Boolean(res.ok && data.ok),
       configured: Boolean(data.configured),
       message:
         data.message ||
@@ -149,7 +149,16 @@ export const paymentService = {
       },
       body: JSON.stringify(payload),
     });
-    return (await res.json()) as ServiceResult;
+    const data = (await res.json().catch(() => ({}))) as Partial<ServiceResult>;
+    return {
+      ok: Boolean(res.ok && data.ok),
+      configured: Boolean(data.configured),
+      message:
+        data.message ||
+        (res.ok
+          ? 'Payment verification completed.'
+          : 'Unable to verify payment right now.'),
+    };
   },
 
   getDefaultExchangePolicyTerms(): string[] {

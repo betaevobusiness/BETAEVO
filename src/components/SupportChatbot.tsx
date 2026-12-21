@@ -92,8 +92,11 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
 
     try {
       const [token, couponStatus, orders] = await Promise.all([
-        authService.getIdToken(),
-        commerceService.getTop100CouponStatus(),
+        authService.getIdToken().catch(() => null),
+        commerceService.getTop100CouponStatus().catch(() => ({
+          maxSuccessfulOrders: TOP100_COUPON.maxSuccessfulOrders,
+          successfulRedemptions: 0,
+        })),
         currentUser
           ? commerceService
               .listCustomerOrders(currentUser.id)
@@ -142,7 +145,7 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
         }),
       });
 
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         reply?: string;
         shouldEscalate?: boolean;
         issueCategory?: string;

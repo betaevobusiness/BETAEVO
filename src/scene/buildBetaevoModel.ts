@@ -17,15 +17,14 @@ export interface BetaevoModelRig {
   dispose: () => void;
 }
 
-// Exact super-ellipsoid pebble proportions derived from visual spec
-const RX = 1.4;
-const RY = 1.06;
-const RZ = 0.64;
-const SEAM_Y_NORM = 0.02;
-const SEAM_Y = SEAM_Y_NORM * RY; // ~0.0212
-const SUPER_E = 0.86; // smooth rounded pebble fullness (<1 = fuller corners)
+// Refined super-ellipsoid river-pebble proportions matching the real BETAEVO BE-001 photos
+const RX = 1.42;
+const RY = 1.04;
+const RZ = 0.68;
+const SEAM_Y_NORM = 0.0;
+const SEAM_Y = SEAM_Y_NORM * RY;
+const SUPER_E = 0.84; // smooth rounded pebble fullness (<1 = fuller corners)
 
-// Derived equator contour factor at y = SEAM_Y_NORM
 function signedPow(v: number, p: number): number {
   return Math.sign(v) * Math.pow(Math.abs(v), p);
 }
@@ -54,21 +53,13 @@ function sampleCasePoint(
   return target.set(x, y, z);
 }
 
-// Exact seam polar angle corresponding to SEAM_Y_NORM
-const SEAM_THETA = Math.acos(
-  Math.pow(Math.abs(SEAM_Y_NORM), 1 / SUPER_E) * Math.sign(SEAM_Y_NORM),
-);
-
-const SEAM_SCALE_RING = Math.pow(Math.sin(SEAM_THETA), SUPER_E);
-const SEAM_RX = RX * SEAM_SCALE_RING;
-const SEAM_RZ = RZ * SEAM_SCALE_RING;
+const SEAM_THETA = Math.PI * 0.5;
+const SEAM_RX = RX;
+const SEAM_RZ = RZ;
 const HINGE_Z = -SEAM_RZ * 0.94;
-const DECK_HEIGHT = 0.195;
+const DECK_HEIGHT = 0.145;
 const COLLAR_TOP_Y = SEAM_Y + DECK_HEIGHT;
 
-/**
- * Builds a partial super-ellipsoid shell BufferGeometry with clean outward normals.
- */
 function createSuperEllipsoidShell(
   thetaStart: number,
   thetaEnd: number,
@@ -117,10 +108,7 @@ function createSuperEllipsoidShell(
   return geo;
 }
 
-/**
- * Builds a rounded stadium / super-ellipse THREE.Shape matching the case equator contour.
- */
-function createSeamContourShape(scaleX = 1, scaleZ = 1, segments = 72): THREE.Shape {
+function createSeamContourShape(scaleX = 1, scaleZ = 1, segments = 76): THREE.Shape {
   const shape = new THREE.Shape();
   for (let i = 0; i <= segments; i++) {
     const phi = (i / segments) * Math.PI * 2;
@@ -135,14 +123,38 @@ function createSeamContourShape(scaleX = 1, scaleZ = 1, segments = 72): THREE.Sh
 }
 
 /**
- * Builds the curved front dome logo patch conforming precisely to the upper lid exterior.
+ * Adds a rounded oblong / elliptical cutout hole to a THREE.Shape
+ * (remember: after rotateX(-PI/2), shapeY = -worldZ).
+ */
+function addEllipticalHole(
+  shape: THREE.Shape,
+  cx: number,
+  cz: number,
+  rx: number,
+  rz: number,
+  segments = 36,
+): void {
+  const hole = new THREE.Path();
+  for (let i = 0; i <= segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    const px = cx + Math.cos(a) * rx;
+    const py = -cz + Math.sin(a) * rz;
+    if (i === 0) hole.moveTo(px, py);
+    else hole.lineTo(px, py);
+  }
+  hole.closePath();
+  shape.holes.push(hole);
+}
+
+/**
+ * Curved front dome logo patch conforming precisely to the pearl-white upper lid exterior.
  */
 function createCurvedLidDecalGeometry(): THREE.BufferGeometry {
-  const thetaSegs = 16;
-  const phiSegs = 28;
+  const thetaSegs = 18;
+  const phiSegs = 32;
   const thetaMin = SEAM_THETA - 0.72;
   const thetaMax = SEAM_THETA - 0.16;
-  const phiSpan = 0.56; // +/- around front (+Z -> phi = 0)
+  const phiSpan = 0.56;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -154,7 +166,7 @@ function createCurvedLidDecalGeometry(): THREE.BufferGeometry {
     for (let ix = 0; ix <= phiSegs; ix++) {
       const u = ix / phiSegs;
       const phi = -phiSpan + u * (phiSpan * 2);
-      sampleCasePoint(theta, phi, 1.0038, tmp);
+      sampleCasePoint(theta, phi, 1.0036, tmp);
       positions.push(tmp.x, tmp.y, tmp.z);
       uvs.push(u, 1 - v);
     }
@@ -180,15 +192,64 @@ function createCurvedLidDecalGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Builds one open-ear C-bridge clip-on earbud (inner chrome sphere, outer oval bulb,
- * 2-tier stepped machined collars, acoustic ports, mold seams, gold pads, matte silicone arch).
+ * Aligns a tapered brushed-chrome grommet collar seamlessly along the silicone tube end tangent.
+ */
+function createTaperedGrommet(
+  position: THREE.Vector3,
+  tangentOut: THREE.Vector3,
+  material: THREE.Material,
+  geometries: THREE.BufferGeometry[],
+  tag: (m: THREE.Mesh) => THREE.Mesh,
+): THREE.Group {
+  const g = new THREE.Group();
+  g.position.copy(position);
+  const up = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion().setFromUnitVectors(up, tangentOut.clone().normalize());
+  g.quaternion.copy(q);
+
+  // Subtle flared lathe collar hugging the silicone shaft smoothly
+  const pts = [
+    new THREE.Vector2(0.056, 0.042),
+    new THREE.Vector2(0.064, 0.036),
+    new THREE.Vector2(0.067, 0.022),
+    new THREE.Vector2(0.075, 0.008),
+    new THREE.Vector2(0.088, -0.004),
+    new THREE.Vector2(0.098, -0.02),
+  ];
+  const collarGeo = new THREE.LatheGeometry(pts, 32);
+  geometries.push(collarGeo);
+  g.add(tag(new THREE.Mesh(collarGeo, material)));
+
+  // Delicate machined micro-ring accent around upper lip
+  const lipGeo = new THREE.TorusGeometry(0.064, 0.0032, 10, 32);
+  lipGeo.rotateX(Math.PI * 0.5);
+  geometries.push(lipGeo);
+  const lip = tag(new THREE.Mesh(lipGeo, material));
+  lip.position.y = 0.034;
+  g.add(lip);
+
+  return g;
+}
+
+/**
+ * Builds one realistic open-ear C-bridge clip-on earbud matching all 4 real photos:
+ *  - Outer liquid-chrome acoustic sphere with crisp recessed hex-perforated speaker grille
+ *  - Inner sculpted ovoid/kidney liquid-chrome battery bean with acoustic vents, wear sensor & gold pads
+ *  - Hairline titanium equator parting seams
+ *  - Smooth flush tapered chrome grommet collars
+ *  - Plump velvety matte white silicone C-bridge arch
+ *
+ * Docked orientation matches photo_2026-12-20_13-32-10:
+ *  - Speaker ball sits in the OUTER deep round socket (marked L / R)
+ *  - Larger anchor bean sits in the CENTER oblong bay (over the 2 gold pogo pins)
+ *  - Silicone C-bridge arches gracefully upward out of the open charging case
  */
 function buildEarbud(
   side: 'left' | 'right',
   materials: BetaevoMaterials,
   geometries: THREE.BufferGeometry[],
 ): THREE.Group {
-  const dir = side === 'left' ? -1 : 1; // outer bulb sits outward toward case edge
+  const dir = side === 'left' ? -1 : 1; // -1 = left (-X outer), +1 = right (+X outer)
   const group = new THREE.Group();
   group.name = `earbud-${side}`;
 
@@ -199,136 +260,219 @@ function buildEarbud(
     return mesh;
   };
 
-  // Offsets relative to docked pivot (pivot sits near collar top at x = ±0.56)
-  const innerX = -dir * 0.235;
-  const outerX = dir * 0.245;
+  // Relative to docked pivot at (±0.565, COLLAR_TOP_Y + 0.025, 0)
+  // Outer speaker ball aligns to world x = ±0.85, z = +0.02
+  const speakerCenter = new THREE.Vector3(dir * 0.285, -0.015, 0.02);
+  // Inner anchor bean aligns to world x = ±0.295, z = -0.02
+  const beanCenter = new THREE.Vector3(-dir * 0.27, -0.01, -0.02);
 
-  // --- 1. Inner spherical chrome housing ---
-  const innerGeo = new THREE.SphereGeometry(0.214, 36, 28);
-  geometries.push(innerGeo);
-  const innerBall = tag(new THREE.Mesh(innerGeo, materials.chromeEarbud));
-  innerBall.scale.set(0.98, 1.03, 1.0);
-  innerBall.position.set(innerX, 0.045, 0.095);
-  group.add(innerBall);
+  // --- 1. OUTER SPEAKER BALL (high-segment liquid-chrome acoustic orb) ---
+  const spRadius = 0.196;
+  const speakerGeo = new THREE.SphereGeometry(spRadius, 48, 36);
+  geometries.push(speakerGeo);
+  const speakerBall = tag(new THREE.Mesh(speakerGeo, materials.chromeEarbud));
+  speakerBall.scale.set(0.98, 0.99, 1.0);
+  speakerBall.position.copy(speakerCenter);
+  group.add(speakerBall);
 
-  // Front vertical dark mold seam ring on inner sphere
-  const innerSeamGeo = new THREE.TorusGeometry(0.213, 0.0042, 8, 42);
-  geometries.push(innerSeamGeo);
-  const innerSeam = tag(new THREE.Mesh(innerSeamGeo, materials.seamDark));
-  innerSeam.scale.set(1.0, 1.03, 1.0);
-  innerSeam.rotation.y = Math.PI * 0.5;
-  innerSeam.position.set(innerX, 0.045, 0.095);
-  group.add(innerSeam);
+  // Razor-fine hairline parting seam around speaker orb
+  const spSeamGeo = new THREE.TorusGeometry(spRadius * 0.992, 0.0022, 8, 56);
+  geometries.push(spSeamGeo);
+  const spSeam = tag(new THREE.Mesh(spSeamGeo, materials.seamDark));
+  spSeam.scale.set(0.985, 0.995, 1.0);
+  spSeam.position.copy(speakerCenter);
+  spSeam.rotation.y = Math.PI * 0.5;
+  spSeam.rotation.x = 0.18;
+  group.add(spSeam);
 
-  // Recessed circular side acoustic port on inner sphere facing inward
-  const portRingGeo = new THREE.CylinderGeometry(0.056, 0.06, 0.022, 24);
-  geometries.push(portRingGeo);
-  const portRing = tag(new THREE.Mesh(portRingGeo, materials.chromeMachined));
-  portRing.rotation.z = Math.PI * 0.5;
-  portRing.position.set(innerX - dir * 0.194, 0.04, 0.11);
-  group.add(portRing);
+  // Recessed circular hex-perforated speaker grille facing slightly inward, forward & up
+  const grilleGroup = new THREE.Group();
+  const grilleNormal = new THREE.Vector3(-dir * 0.88, 0.22, 0.42).normalize();
+  // Account for speakerBall's (0.98, 0.99, 1.0) scale along grilleNormal so bezel seats flush outside the sphere
+  const effectiveRadius =
+    spRadius /
+    Math.hypot(
+      grilleNormal.x / 0.98,
+      grilleNormal.y / 0.99,
+      grilleNormal.z / 1.0,
+    );
+  grilleGroup.position
+    .copy(speakerCenter)
+    .addScaledVector(grilleNormal, effectiveRadius * 0.996);
+  grilleGroup.lookAt(
+    grilleGroup.position.clone().add(grilleNormal),
+  );
 
-  const portHoleGeo = new THREE.CylinderGeometry(0.039, 0.039, 0.024, 24);
-  geometries.push(portHoleGeo);
-  const portHole = tag(new THREE.Mesh(portHoleGeo, materials.portCavity));
-  portHole.rotation.z = Math.PI * 0.5;
-  portHole.position.set(innerX - dir * 0.198, 0.04, 0.11);
-  group.add(portHole);
+  // Chamfered chrome outer speaker bezel ring (wraps cleanly into the chrome orb)
+  const bezelPts = [
+    new THREE.Vector2(0.086, -0.024),
+    new THREE.Vector2(0.086, 0.008),
+    new THREE.Vector2(0.095, 0.014),
+    new THREE.Vector2(0.109, 0.011),
+    new THREE.Vector2(0.118, -0.006),
+    new THREE.Vector2(0.122, -0.026),
+  ];
+  const bezelGeo = new THREE.LatheGeometry(bezelPts, 40);
+  bezelGeo.rotateX(Math.PI * 0.5);
+  geometries.push(bezelGeo);
+  grilleGroup.add(tag(new THREE.Mesh(bezelGeo, materials.chromeBezel)));
 
-  // 2-tier stepped machined chrome collar (inner)
-  const collar1Geo = new THREE.CylinderGeometry(0.098, 0.112, 0.045, 28);
-  const collar2Geo = new THREE.CylinderGeometry(0.078, 0.09, 0.042, 28);
-  geometries.push(collar1Geo, collar2Geo);
+  // Perforated metallic acoustic mesh disc seated inside bezel
+  const grilleDiscGeo = new THREE.CircleGeometry(0.089, 40);
+  geometries.push(grilleDiscGeo);
+  const grilleMesh = tag(new THREE.Mesh(grilleDiscGeo, materials.speakerGrille));
+  grilleMesh.position.z = 0.009;
+  grilleGroup.add(grilleMesh);
 
-  const innerCollarGroup = new THREE.Group();
-  innerCollarGroup.position.set(innerX + dir * 0.045, 0.215, 0.062);
-  innerCollarGroup.rotation.z = -dir * 0.24;
-  innerCollarGroup.rotation.x = -0.28;
-  innerCollarGroup.add(tag(new THREE.Mesh(collar1Geo, materials.chromeMachined)));
-  const ic2 = tag(new THREE.Mesh(collar2Geo, materials.chromeShell));
-  ic2.position.y = 0.038;
-  innerCollarGroup.add(ic2);
-  group.add(innerCollarGroup);
+  // Subtle dark outer acoustic recess ring
+  const recessRingGeo = new THREE.RingGeometry(0.085, 0.093, 40);
+  geometries.push(recessRingGeo);
+  const recessRing = tag(new THREE.Mesh(recessRingGeo, materials.portCavity));
+  recessRing.position.z = 0.0105;
+  grilleGroup.add(recessRing);
+  group.add(grilleGroup);
 
-  // --- 2. Outer oval bulb housing (LatheGeometry) ---
-  const bulbPts: THREE.Vector2[] = [];
-  for (let i = 0; i <= 20; i++) {
-    const t = i / 20;
+  // --- 2. INNER ANCHOR / BATTERY BEAN (sculpted plump smooth ovoid capsule) ---
+  const beanPts: THREE.Vector2[] = [];
+  const beanSegs = 28;
+  for (let i = 0; i <= beanSegs; i++) {
+    const t = i / beanSegs;
     const angle = Math.PI - t * Math.PI;
-    // Bean/droplet oval taper: wider in the middle, gently rounded ends
-    const radius = Math.max(0.002, Math.sin(angle) * (0.168 + 0.018 * Math.sin(angle * 2)));
-    const y = Math.cos(angle) * 0.228;
-    bulbPts.push(new THREE.Vector2(radius, y));
+    // Full rounded organic pebble/bean curvature matching photo_2026-12-20_13-32-23
+    const sinA = Math.sin(angle);
+    const cosA = Math.cos(angle);
+    const full = Math.pow(Math.max(0.0001, sinA), 0.88);
+    const r = Math.max(0.002, full * (0.184 + 0.012 * Math.cos(angle * 2)));
+    const y = signedPow(cosA, 0.92) * 0.236;
+    beanPts.push(new THREE.Vector2(r, y));
   }
-  const outerBulbGeo = new THREE.LatheGeometry(bulbPts, 36);
-  geometries.push(outerBulbGeo);
-  const outerBulb = tag(new THREE.Mesh(outerBulbGeo, materials.chromeEarbud));
-  outerBulb.scale.set(0.92, 1.0, 1.08);
-  outerBulb.position.set(outerX, -0.015, -0.085);
-  outerBulb.rotation.x = 0.14;
-  outerBulb.rotation.z = dir * 0.08;
-  group.add(outerBulb);
+  const beanGeo = new THREE.LatheGeometry(beanPts, 48);
+  geometries.push(beanGeo);
+  const beanMesh = tag(new THREE.Mesh(beanGeo, materials.chromeEarbud));
+  beanMesh.scale.set(0.86, 1.0, 1.08);
+  beanMesh.position.copy(beanCenter);
+  beanMesh.rotation.z = -dir * 0.08;
+  beanMesh.rotation.x = 0.14;
+  group.add(beanMesh);
 
-  // Vertical mold seam around outer bulb
-  const outerSeamGeo = new THREE.TorusGeometry(0.168, 0.004, 8, 42);
-  geometries.push(outerSeamGeo);
-  const outerSeam = tag(new THREE.Mesh(outerSeamGeo, materials.seamDark));
-  outerSeam.scale.set(1.06, 1.32, 1.0);
-  outerSeam.rotation.y = Math.PI * 0.5;
-  outerSeam.position.set(outerX, -0.015, -0.085);
-  outerSeam.rotation.x = 0.14;
-  group.add(outerSeam);
+  // Razor-fine lengthwise parting seam groove on anchor bean
+  const beanSeamGeo = new THREE.TorusGeometry(0.186, 0.0022, 8, 56);
+  geometries.push(beanSeamGeo);
+  const beanSeam = tag(new THREE.Mesh(beanSeamGeo, materials.seamDark));
+  beanSeam.scale.set(1.07, 1.26, 0.98);
+  beanSeam.position.copy(beanCenter);
+  beanSeam.rotation.y = Math.PI * 0.5;
+  beanSeam.rotation.x = 0.14;
+  beanSeam.rotation.z = -dir * 0.08;
+  group.add(beanSeam);
 
-  // Micro-port hole on outer bulb face
-  const microPortGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.02, 16);
-  geometries.push(microPortGeo);
-  const microPort = tag(new THREE.Mesh(microPortGeo, materials.portCavity));
-  microPort.rotation.z = Math.PI * 0.5;
-  microPort.position.set(outerX + dir * 0.146, -0.015, -0.082);
-  group.add(microPort);
+  // Subtle recessed micro-vents / acoustic ports projected flush onto bean surface
+  const addMicroPort = (dirVec: THREE.Vector3, radius: number, useLens = false) => {
+    const d = dirVec.clone().normalize();
+    // Exact ellipsoid semi-axes of the anchor bean: (0.184*0.86, 0.236, 0.184*1.08)
+    const rx = 0.158;
+    const ry = 0.236;
+    const rz = 0.198;
+    const t = 1 / Math.hypot(d.x / rx, d.y / ry, d.z / rz);
+    const localPos = d.clone().multiplyScalar(t * 1.004);
+    const pos = beanCenter.clone().add(localPos);
+    // Outward ellipsoid surface normal = (x/rx^2, y/ry^2, z/rz^2)
+    const normal = new THREE.Vector3(
+      localPos.x / (rx * rx),
+      localPos.y / (ry * ry),
+      localPos.z / (rz * rz),
+    ).normalize();
 
-  // 2 gold charging contact pads underneath outer bulb
-  const padGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.016, 16);
-  geometries.push(padGeo);
-  for (const offset of [-0.048, 0.048]) {
-    const pad = tag(new THREE.Mesh(padGeo, materials.goldContact));
-    pad.position.set(outerX, -0.228, -0.095 + offset);
+    const pGroup = new THREE.Group();
+    pGroup.position.copy(pos);
+    pGroup.lookAt(pos.clone().add(normal));
+
+    const ringGeo = new THREE.TorusGeometry(radius * 1.18, radius * 0.24, 8, 22);
+    geometries.push(ringGeo);
+    pGroup.add(tag(new THREE.Mesh(ringGeo, materials.chromeBezel)));
+
+    const capGeo = new THREE.CircleGeometry(radius, 22);
+    geometries.push(capGeo);
+    const cap = tag(
+      new THREE.Mesh(capGeo, useLens ? materials.sensorLens : materials.portCavity),
+    );
+    cap.position.z = 0.002;
+    pGroup.add(cap);
+    group.add(pGroup);
+  };
+
+  // Two subtle acoustic/mic ports on the front-upper curve of the bean
+  addMicroPort(new THREE.Vector3(-dir * 0.62, 0.16, 0.76), 0.016, false);
+  addMicroPort(new THREE.Vector3(-dir * 0.68, -0.22, 0.69), 0.013, false);
+  // Glossy black optical wear sensor facing inward/front
+  addMicroPort(new THREE.Vector3(dir * 0.45, -0.1, 0.88), 0.024, true);
+
+  // 2 recessed gold-brass charging pads underneath anchor bean (align with case pogo pins!)
+  const padBezelGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.012, 20);
+  const padDiscGeo = new THREE.CylinderGeometry(0.021, 0.021, 0.015, 20);
+  geometries.push(padBezelGeo, padDiscGeo);
+  for (const dz of [-0.052, 0.052]) {
+    const padRing = tag(new THREE.Mesh(padBezelGeo, materials.seamDark));
+    padRing.position.set(beanCenter.x, beanCenter.y - 0.224, beanCenter.z + dz);
+    group.add(padRing);
+
+    const pad = tag(new THREE.Mesh(padDiscGeo, materials.goldContact));
+    pad.position.set(beanCenter.x, beanCenter.y - 0.226, beanCenter.z + dz);
     group.add(pad);
   }
 
-  // 2-tier stepped machined chrome collar (outer)
-  const outerCollarGroup = new THREE.Group();
-  outerCollarGroup.position.set(outerX - dir * 0.04, 0.175, -0.072);
-  outerCollarGroup.rotation.z = dir * 0.22;
-  outerCollarGroup.rotation.x = 0.22;
-  outerCollarGroup.add(tag(new THREE.Mesh(collar1Geo, materials.chromeMachined)));
-  const oc2 = tag(new THREE.Mesh(collar2Geo, materials.chromeShell));
-  oc2.position.y = 0.038;
-  outerCollarGroup.add(oc2);
-  group.add(outerCollarGroup);
+  // --- 3. PLUMP VELVETY MATTE WHITE SILICONE C-BRIDGE ARCH ---
+  // Smooth continuous sweeping horseshoe emerging gracefully from both chrome shells
+  const startPt = new THREE.Vector3(
+    beanCenter.x - dir * 0.035,
+    beanCenter.y + 0.19,
+    beanCenter.z - 0.008,
+  );
+  const endPt = new THREE.Vector3(
+    speakerCenter.x + dir * 0.028,
+    speakerCenter.y + 0.165,
+    speakerCenter.z - 0.008,
+  );
 
-  // --- 3. Smooth plump off-white matte silicone C-bridge horseshoe arch ---
-  const bridgeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(innerX + dir * 0.06, 0.252, 0.048),
-    new THREE.Vector3(innerX + dir * 0.115, 0.425, 0.02),
-    new THREE.Vector3(0, 0.505, -0.01),
-    new THREE.Vector3(outerX - dir * 0.105, 0.41, -0.055),
-    new THREE.Vector3(outerX - dir * 0.055, 0.215, -0.064),
-  ]);
-  const bridgeGeo = new THREE.TubeGeometry(bridgeCurve, 44, 0.068, 22, false);
+  const bridgeCurve = new THREE.CatmullRomCurve3(
+    [
+      startPt,
+      new THREE.Vector3(beanCenter.x - dir * 0.095, 0.34, -0.014),
+      new THREE.Vector3(beanCenter.x + dir * 0.05, 0.455, -0.004),
+      new THREE.Vector3(dir * 0.008, 0.478, 0.002),
+      new THREE.Vector3(speakerCenter.x - dir * 0.05, 0.448, 0.006),
+      new THREE.Vector3(speakerCenter.x + dir * 0.095, 0.325, 0.012),
+      endPt,
+    ],
+    false,
+    'catmullrom',
+    0.5,
+  );
+
+  const bridgeRadius = 0.056;
+  const bridgeGeo = new THREE.TubeGeometry(bridgeCurve, 64, bridgeRadius, 28, false);
   geometries.push(bridgeGeo);
   const bridge = tag(new THREE.Mesh(bridgeGeo, materials.siliconeBridge));
   group.add(bridge);
 
-  // Smooth rounded collar-seat transition caps
-  const capGeo = new THREE.SphereGeometry(0.067, 18, 14);
+  // Seamless spherical caps hidden inside grommets
+  const capGeo = new THREE.SphereGeometry(bridgeRadius * 0.985, 20, 14);
   geometries.push(capGeo);
-  const capIn = tag(new THREE.Mesh(capGeo, materials.siliconeBridge));
-  capIn.position.set(innerX + dir * 0.06, 0.252, 0.048);
-  group.add(capIn);
-  const capOut = tag(new THREE.Mesh(capGeo, materials.siliconeBridge));
-  capOut.position.set(outerX - dir * 0.055, 0.215, -0.064);
-  group.add(capOut);
+  const capA = tag(new THREE.Mesh(capGeo, materials.siliconeBridge));
+  capA.position.copy(startPt);
+  const capB = tag(new THREE.Mesh(capGeo, materials.siliconeBridge));
+  capB.position.copy(endPt);
+  group.add(capA, capB);
+
+  // Single flush tapered chrome grommet collar hugging each end along the exact curve tangent!
+  const tanStart = bridgeCurve.getTangent(0.0);
+  const tanEnd = bridgeCurve.getTangent(1.0).negate();
+  group.add(
+    createTaperedGrommet(startPt, tanStart, materials.chromeMachined, geometries, tag),
+  );
+  group.add(
+    createTaperedGrommet(endPt, tanEnd, materials.chromeMachined, geometries, tag),
+  );
 
   return group;
 }
@@ -353,7 +497,7 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   };
 
   // =========================================================================
-  // 1. LOWER MIRROR-CHROME BASE (~49% height, solid non-clickable anchor)
+  // 1. LOWER LIQUID GUNMETAL-CHROME BASE (smooth half-pebble shell)
   // =========================================================================
   const baseGroup = new THREE.Group();
   baseGroup.name = 'case-base';
@@ -361,41 +505,41 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   const lowerShellGeo = createSuperEllipsoidShell(
     SEAM_THETA,
     Math.PI,
-    30,
-    72,
+    36,
+    80,
     1.0,
     false,
   );
   geometries.push(lowerShellGeo);
   baseGroup.add(registerMesh(new THREE.Mesh(lowerShellGeo, materials.chromeShell)));
 
-  // Rolled double-glint chrome lip tube right along the equator rim
+  // Thin rolled liquid-chrome equator lip wrapping cleanly around the white interior tray
   const lipPoints: THREE.Vector3[] = [];
-  const seamPts = 72;
+  const seamPts = 80;
   for (let i = 0; i < seamPts; i++) {
     const phi = (i / seamPts) * Math.PI * 2;
     const p = sampleCasePoint(SEAM_THETA, phi, 0.996);
     lipPoints.push(new THREE.Vector3(p.x, SEAM_Y, p.z));
   }
   const lipCurve = new THREE.CatmullRomCurve3(lipPoints, true);
-  const lipGeo = new THREE.TubeGeometry(lipCurve, 96, 0.022, 14, true);
+  const lipGeo = new THREE.TubeGeometry(lipCurve, 104, 0.019, 14, true);
   geometries.push(lipGeo);
   baseGroup.add(registerMesh(new THREE.Mesh(lipGeo, materials.chromeShell)));
 
-  // Razor-thin dark parting shadow seam between chrome base and white lid
+  // Razor-fine dark titanium parting seam shadow between lower shell and pearl-white lid
   const seamCurvePts = lipPoints.map(
-    (p) => new THREE.Vector3(p.x * 0.997, SEAM_Y + 0.018, p.z * 0.997),
+    (p) => new THREE.Vector3(p.x * 0.998, SEAM_Y + 0.014, p.z * 0.998),
   );
   const seamCurve = new THREE.CatmullRomCurve3(seamCurvePts, true);
-  const seamGeo = new THREE.TubeGeometry(seamCurve, 96, 0.0085, 8, true);
+  const seamGeo = new THREE.TubeGeometry(seamCurve, 104, 0.0055, 8, true);
   geometries.push(seamGeo);
   baseGroup.add(registerMesh(new THREE.Mesh(seamGeo, materials.seamDark)));
 
-  // Raised rear rectangular chrome hinge tab (0.64 × 0.145 × 0.125)
+  // Sleek rear machined chrome hinge barrel connecting lid cleanly
   const hingeShape = new THREE.Shape();
-  const hw = 0.32;
-  const hh = 0.072;
-  const hr = 0.032;
+  const hw = 0.31;
+  const hh = 0.058;
+  const hr = 0.028;
   hingeShape.moveTo(-hw + hr, -hh);
   hingeShape.lineTo(hw - hr, -hh);
   hingeShape.quadraticCurveTo(hw, -hh, hw, -hh + hr);
@@ -406,21 +550,21 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   hingeShape.lineTo(-hw, -hh + hr);
   hingeShape.quadraticCurveTo(-hw, -hh, -hw + hr, -hh);
   const hingeGeo = new THREE.ExtrudeGeometry(hingeShape, {
-    depth: 0.125,
+    depth: 0.11,
     bevelEnabled: true,
-    bevelThickness: 0.016,
-    bevelSize: 0.014,
+    bevelThickness: 0.014,
+    bevelSize: 0.012,
     bevelSegments: 4,
   });
   geometries.push(hingeGeo);
   const hingeMesh = registerMesh(new THREE.Mesh(hingeGeo, materials.chromeMachined));
-  hingeMesh.position.set(0, SEAM_Y + 0.015, HINGE_Z - 0.1);
+  hingeMesh.position.set(0, SEAM_Y + 0.015, HINGE_Z - 0.09);
   baseGroup.add(hingeMesh);
 
-  // Recessed bottom-rear USB-C charging port with gold tongue pin
+  // Recessed bottom USB-C charging port with chamfered bezel and gold center tongue
   const usbGroup = new THREE.Group();
-  usbGroup.position.set(0, -RY + 0.085, -0.14);
-  usbGroup.rotation.x = Math.PI * 0.42;
+  usbGroup.position.set(0, -RY + 0.072, -0.06);
+  usbGroup.rotation.x = Math.PI * 0.45;
 
   const portOuterShape = new THREE.Shape();
   portOuterShape.absarc(-0.082, 0, 0.044, Math.PI * 0.5, Math.PI * 1.5, false);
@@ -431,7 +575,7 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
     bevelEnabled: true,
     bevelThickness: 0.006,
     bevelSize: 0.006,
-    bevelSegments: 2,
+    bevelSegments: 3,
   });
   geometries.push(portBezelGeo);
   usbGroup.add(registerMesh(new THREE.Mesh(portBezelGeo, materials.chromeMachined)));
@@ -457,143 +601,150 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   baseGroup.add(usbGroup);
 
   // =========================================================================
-  // 2. INTERIOR MATTE COOL-GREY DECK COLLAR, SEPTUM, 4 WELLS & L/R LABELS
+  // 2. TRUE RECESSED WARM-WHITE INTERIOR CRADLE WITH 4 REAL CUTOUT POCKETS
+  //    Layout matches real open-case photo_2026-12-20_13-32-05 & 13-32-10:
+  //      [ Outer L Speaker (L) ]  [ Center-L Bean + 2 Pins ]  [ Center-R Bean + 2 Pins ]  [ Outer R Speaker (R) ]
   // =========================================================================
-  const deckShape = createSeamContourShape(0.955, 0.945, 72);
+  const deckShape = createSeamContourShape(0.952, 0.942, 76);
+
+  // Outer round sockets (speaker balls)
+  addEllipticalHole(deckShape, -0.85, 0.02, 0.228, 0.232, 36);
+  addEllipticalHole(deckShape, 0.85, 0.02, 0.228, 0.232, 36);
+  // Center oblong bays (anchor beans with gold charging pins)
+  addEllipticalHole(deckShape, -0.295, -0.02, 0.205, 0.258, 36);
+  addEllipticalHole(deckShape, 0.295, -0.02, 0.205, 0.258, 36);
+
   const deckGeo = new THREE.ExtrudeGeometry(deckShape, {
     depth: DECK_HEIGHT,
     bevelEnabled: true,
-    bevelThickness: 0.026,
-    bevelSize: 0.02,
+    bevelThickness: 0.024,
+    bevelSize: 0.018,
     bevelSegments: 4,
   });
   deckGeo.rotateX(-Math.PI * 0.5);
   geometries.push(deckGeo);
   const deckMesh = registerMesh(new THREE.Mesh(deckGeo, materials.deckGrey));
-  deckMesh.position.y = SEAM_Y - 0.01;
+  deckMesh.position.y = SEAM_Y - 0.004;
   baseGroup.add(deckMesh);
 
-  // Flat inner chrome cap seal inside lower shell so no seam gaps show
-  const capSealGeo = new THREE.ShapeGeometry(createSeamContourShape(0.985, 0.98, 60));
-  capSealGeo.rotateX(-Math.PI * 0.5);
-  geometries.push(capSealGeo);
-  const capSeal = registerMesh(new THREE.Mesh(capSealGeo, materials.deckGrey));
-  capSeal.position.y = SEAM_Y + 0.004;
-  baseGroup.add(capSeal);
+  // Solid recessed inner floor beneath the 4 pocket cutouts (creates real shaded depth!)
+  const floorShape = createSeamContourShape(0.96, 0.95, 64);
+  const floorGeo = new THREE.ShapeGeometry(floorShape);
+  floorGeo.rotateX(-Math.PI * 0.5);
+  geometries.push(floorGeo);
+  const floorMesh = registerMesh(new THREE.Mesh(floorGeo, materials.wellFloor));
+  floorMesh.position.y = SEAM_Y - 0.018;
+  baseGroup.add(floorMesh);
 
-  // Central matte grey divider septum between the front inner earbud spheres
-  const septumGeo = new THREE.BoxGeometry(0.11, 0.145, 0.54);
-  geometries.push(septumGeo);
-  const septum = registerMesh(new THREE.Mesh(septumGeo, materials.deckGrey));
-  septum.position.set(0, COLLAR_TOP_Y - 0.02, 0.02);
-  baseGroup.add(septum);
-
-  const septumRoundGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.54, 16);
-  septumRoundGeo.rotateX(Math.PI * 0.5);
-  geometries.push(septumRoundGeo);
-  const septumTop = registerMesh(new THREE.Mesh(septumRoundGeo, materials.deckGrey));
-  septumTop.position.set(0, COLLAR_TOP_Y + 0.048, 0.02);
-  baseGroup.add(septumTop);
-
-  // 4 concave cradle wells seated flush on the interior deck
-  const buildWell = (
+  // Subtle curved inner wall collars + floor pads inside each recessed well
+  const buildPocketLiner = (
     x: number,
     z: number,
     rx: number,
     rz: number,
     withPins: boolean,
   ) => {
-    const wellGeo = new THREE.CylinderGeometry(rx, rx * 0.78, 0.095, 32);
-    geometries.push(wellGeo);
-    const well = registerMesh(new THREE.Mesh(wellGeo, materials.wellGrey));
-    well.scale.set(1, 1, rz / rx);
-    well.position.set(x, COLLAR_TOP_Y - 0.022, z);
-    baseGroup.add(well);
+    // Open-ended recessed wall cylinder shading the interior cavity
+    const wallGeo = new THREE.CylinderGeometry(rx, rx * 0.86, DECK_HEIGHT + 0.012, 36, 1, true);
+    wallGeo.scale(-1, 1, rz / rx); // flip normals inward
+    geometries.push(wallGeo);
+    const wall = registerMesh(new THREE.Mesh(wallGeo, materials.wellGrey));
+    wall.position.set(x, SEAM_Y + DECK_HEIGHT * 0.44, z);
+    baseGroup.add(wall);
 
-    // Subtle molded lip ring around each well
-    const rimGeo = new THREE.TorusGeometry(rx * 1.01, 0.015, 10, 36);
-    rimGeo.rotateX(Math.PI * 0.5);
-    geometries.push(rimGeo);
-    const rim = registerMesh(new THREE.Mesh(rimGeo, materials.deckGrey));
-    rim.scale.set(1, 1, rz / rx);
-    rim.position.set(x, COLLAR_TOP_Y + 0.018, z);
-    baseGroup.add(rim);
+    // Subtle soft bottom cup pad
+    const cupGeo = new THREE.CircleGeometry(rx * 0.85, 32);
+    cupGeo.rotateX(-Math.PI * 0.5);
+    geometries.push(cupGeo);
+    const cup = registerMesh(new THREE.Mesh(cupGeo, materials.wellFloor));
+    cup.scale.set(1, 1, rz / rx);
+    cup.position.set(x, SEAM_Y - 0.008, z);
+    baseGroup.add(cup);
 
+    // Spring-loaded gold pogo charging pins inside the two center anchor bays!
     if (withPins) {
-      const pinGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.032, 14);
-      geometries.push(pinGeo);
-      for (const dz of [-0.048, 0.048]) {
-        const pin = registerMesh(new THREE.Mesh(pinGeo, materials.goldContact));
-        pin.position.set(x, COLLAR_TOP_Y - 0.008, z + dz);
-        baseGroup.add(pin);
+      const troughGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.012, 18);
+      const pinShaftGeo = new THREE.CylinderGeometry(0.016, 0.018, 0.048, 16);
+      const pinTipGeo = new THREE.SphereGeometry(0.016, 14, 10);
+      geometries.push(troughGeo, pinShaftGeo, pinTipGeo);
+
+      for (const dz of [-0.052, 0.052]) {
+        const trough = registerMesh(new THREE.Mesh(troughGeo, materials.portCavity));
+        trough.position.set(x, SEAM_Y - 0.002, z + dz);
+        baseGroup.add(trough);
+
+        const pinShaft = registerMesh(new THREE.Mesh(pinShaftGeo, materials.goldContact));
+        pinShaft.position.set(x, SEAM_Y + 0.02, z + dz);
+        baseGroup.add(pinShaft);
+
+        const pinTip = registerMesh(new THREE.Mesh(pinTipGeo, materials.goldContact));
+        pinTip.position.set(x, SEAM_Y + 0.044, z + dz);
+        baseGroup.add(pinTip);
       }
     }
   };
 
-  // Left pair wells (inner sphere + outer bulb)
-  buildWell(-0.325, 0.095, 0.228, 0.232, false);
-  buildWell(-0.805, -0.085, 0.215, 0.258, true);
-  // Right pair wells
-  buildWell(0.325, 0.095, 0.228, 0.232, false);
-  buildWell(0.805, -0.085, 0.215, 0.258, true);
+  buildPocketLiner(-0.85, 0.02, 0.226, 0.23, false);
+  buildPocketLiner(-0.295, -0.02, 0.203, 0.256, true);
+  buildPocketLiner(0.295, -0.02, 0.203, 0.256, true);
+  buildPocketLiner(0.85, 0.02, 0.226, 0.23, false);
 
-  // Embossed circular L and R labels on front flat ledge
-  const labelGeo = new THREE.CircleGeometry(0.11, 28);
+  // Subtle debossed circular (L) and (R) markings in front of outer speaker sockets
+  const labelGeo = new THREE.CircleGeometry(0.092, 32);
   labelGeo.rotateX(-Math.PI * 0.5);
   geometries.push(labelGeo);
   const labelLMesh = registerMesh(new THREE.Mesh(labelGeo, materials.labelL));
-  labelLMesh.position.set(-0.325, COLLAR_TOP_Y + 0.018, 0.425);
+  labelLMesh.position.set(-0.78, COLLAR_TOP_Y + 0.022, 0.34);
   baseGroup.add(labelLMesh);
 
   const labelRMesh = registerMesh(new THREE.Mesh(labelGeo, materials.labelR));
-  labelRMesh.position.set(0.325, COLLAR_TOP_Y + 0.018, 0.425);
+  labelRMesh.position.set(0.78, COLLAR_TOP_Y + 0.022, 0.34);
   baseGroup.add(labelRMesh);
 
   root.add(baseGroup);
 
   // =========================================================================
-  // 3. UPPER OFF-WHITE GLOSSY LID (pivots around rear hinge)
+  // 3. UPPER PEARL-IVORY GLOSSY LID (pivots around rear machined hinge)
   // =========================================================================
   const lidPivot = new THREE.Group();
   lidPivot.name = 'lid-pivot';
-  lidPivot.position.set(0, SEAM_Y + 0.016, HINGE_Z);
+  lidPivot.position.set(0, SEAM_Y + 0.015, HINGE_Z);
 
   const lidLocal = new THREE.Group();
-  // Offset back so lid geometry lives in case coordinates while pivoting at rear hinge
-  lidLocal.position.set(0, -(SEAM_Y + 0.016), -HINGE_Z);
+  lidLocal.position.set(0, -(SEAM_Y + 0.015), -HINGE_Z);
 
-  // Exterior glossy warm off-white dome
+  // Exterior high-gloss pearl ceramic ivory dome
   const upperShellGeo = createSuperEllipsoidShell(
     0,
     SEAM_THETA,
-    30,
-    72,
+    36,
+    80,
     1.0,
     false,
   );
   geometries.push(upperShellGeo);
   lidLocal.add(registerMesh(new THREE.Mesh(upperShellGeo, materials.lidWhite), 'lid'));
 
-  // Inner white liner shell for solid molded wall thickness
+  // Inner warm-white molded liner shell for realistic wall thickness
   const innerShellGeo = createSuperEllipsoidShell(
     0.16,
     SEAM_THETA,
-    20,
-    56,
-    0.945,
+    22,
+    60,
+    0.946,
     true,
   );
   geometries.push(innerShellGeo);
   lidLocal.add(registerMesh(new THREE.Mesh(innerShellGeo, materials.lidInnerWhite), 'lid'));
 
-  // 3D inner white mouth rim bezel bridging outer shell and inner cavity wall
-  const rimOuter = createSeamContourShape(0.996, 0.996, 72);
+  // Chamfered mouth rim bezel bridging outer pearl shell & interior cavity
+  const rimOuter = createSeamContourShape(0.996, 0.996, 76);
   const rimHole = new THREE.Path();
-  const holeSegs = 72;
+  const holeSegs = 76;
   for (let i = 0; i <= holeSegs; i++) {
     const phi = (i / holeSegs) * Math.PI * 2;
-    const x = SEAM_RX * 0.915 * signedPow(Math.sin(phi), SUPER_E);
-    const y = SEAM_RZ * 0.9 * signedPow(Math.cos(phi), SUPER_E);
+    const x = SEAM_RX * 0.916 * signedPow(Math.sin(phi), SUPER_E);
+    const y = SEAM_RZ * 0.902 * signedPow(Math.cos(phi), SUPER_E);
     if (i === 0) rimHole.moveTo(x, y);
     else rimHole.lineTo(x, y);
   }
@@ -601,38 +752,36 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   rimOuter.holes.push(rimHole);
 
   const mouthRimGeo = new THREE.ExtrudeGeometry(rimOuter, {
-    depth: 0.052,
+    depth: 0.048,
     bevelEnabled: true,
-    bevelThickness: 0.009,
-    bevelSize: 0.008,
-    bevelSegments: 2,
+    bevelThickness: 0.008,
+    bevelSize: 0.007,
+    bevelSegments: 3,
   });
   mouthRimGeo.rotateX(-Math.PI * 0.5);
   geometries.push(mouthRimGeo);
   const mouthRim = registerMesh(new THREE.Mesh(mouthRimGeo, materials.lidInnerWhite), 'lid');
-  mouthRim.position.y = SEAM_Y + 0.008;
+  mouthRim.position.y = SEAM_Y + 0.006;
   lidLocal.add(mouthRim);
 
-  // Inner flat ceiling deck textured with continuous double-cloud / figure-8 recess
-  const ceilingShape = createSeamContourShape(0.84, 0.8, 56);
+  // Inner ceiling deck with contoured double recesses & laser-etched compliance markings
+  const ceilingShape = createSeamContourShape(0.84, 0.8, 60);
   const ceilingGeo = new THREE.ShapeGeometry(ceilingShape);
-  // Normalize UVs cleanly across [0,1] for the scalloped recess texture
   const cPos = ceilingGeo.attributes.position;
   const cUv = ceilingGeo.attributes.uv;
   for (let i = 0; i < cPos.count; i++) {
     const px = cPos.getX(i);
     const py = cPos.getY(i);
-    cUv.setXY(i, (px / (SEAM_RX * 1.68)) + 0.5, (py / (SEAM_RZ * 1.6)) + 0.5);
+    cUv.setXY(i, px / (SEAM_RX * 1.68) + 0.5, py / (SEAM_RZ * 1.6) + 0.5);
   }
   cUv.needsUpdate = true;
-  // Face downward when closed (visible when lid flips open)
   ceilingGeo.rotateX(Math.PI * 0.5);
   geometries.push(ceilingGeo);
   const ceilingMesh = registerMesh(
     new THREE.Mesh(ceilingGeo, materials.lidInnerCeiling),
     'lid',
   );
-  ceilingMesh.position.y = SEAM_Y + 0.72;
+  ceilingMesh.position.y = SEAM_Y + 0.69;
   lidLocal.add(ceilingMesh);
 
   // Curved front dome decal: exact BE monogram + crossbar-less BETAEVO wordmark
@@ -651,8 +800,8 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   // =========================================================================
   // 4. LEFT & RIGHT OPEN-EAR C-BRIDGE CLIP-ON EARBUDS
   // =========================================================================
-  const dockedLeftPos = new THREE.Vector3(-0.56, COLLAR_TOP_Y + 0.012, 0);
-  const dockedRightPos = new THREE.Vector3(0.56, COLLAR_TOP_Y + 0.012, 0);
+  const dockedLeftPos = new THREE.Vector3(-0.565, COLLAR_TOP_Y + 0.042, 0);
+  const dockedRightPos = new THREE.Vector3(0.565, COLLAR_TOP_Y + 0.042, 0);
 
   const leftEarbud = buildEarbud('left', materials, geometries);
   leftEarbud.position.copy(dockedLeftPos);
@@ -679,7 +828,7 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
   // =========================================================================
   // 5. SOFT RADIAL CONTACT SHADOW PLANE
   // =========================================================================
-  const shadowGeo = new THREE.PlaneGeometry(4.2, 2.55);
+  const shadowGeo = new THREE.PlaneGeometry(4.3, 2.65);
   shadowGeo.rotateX(-Math.PI * 0.5);
   geometries.push(shadowGeo);
   const shadowPlane = new THREE.Mesh(shadowGeo, materials.contactShadow);
@@ -698,7 +847,7 @@ export function buildBetaevoModel(materials: BetaevoMaterials): BetaevoModelRig 
     allMeshes,
     dockedLeftPos,
     dockedRightPos,
-    openLidAngle: -Math.PI * 0.56,
+    openLidAngle: -Math.PI * 0.57,
     dispose: () => {
       geometries.forEach((g) => g.dispose());
     },

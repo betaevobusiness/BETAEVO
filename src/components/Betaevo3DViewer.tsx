@@ -80,7 +80,7 @@ export function Betaevo3DViewer({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(
       isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75),
@@ -121,7 +121,7 @@ export function Betaevo3DViewer({
       0.1,
       40,
     );
-    camera.position.set(0.45, 1.02, 5.65);
+    camera.position.set(0.38, 1.08, 5.25);
 
     const controls = new OrbitControls(camera, dom);
     controls.target.set(0, 0.14, 0);
@@ -474,9 +474,9 @@ export function Betaevo3DViewer({
       targetVec.z = THREE.MathUtils.lerp(docked.z, inspectZ, lateralPhase);
 
       group.position.copy(targetVec);
-      group.rotation.y = sideDir * lateralPhase * 0.46 + sway;
-      group.rotation.x = lateralPhase * -0.14;
-      group.rotation.z = sideDir * lateralPhase * -0.06;
+      group.rotation.y = sideDir * lateralPhase * -0.44 + sway;
+      group.rotation.x = lateralPhase * -0.18;
+      group.rotation.z = sideDir * lateralPhase * -0.05;
     };
 
     const afterDraw = (cb: () => void) => {

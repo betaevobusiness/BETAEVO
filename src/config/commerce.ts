@@ -15,7 +15,7 @@ export const TOP100_COUPON = {
 } as const;
 
 export const EXCHANGE_WINDOW_DAYS = 15;
-export const SUPPORT_EMAIL_PLACEHOLDER = 'SUPPORT_EMAIL_PLACEHOLDER';
+export const SUPPORT_EMAIL_PLACEHOLDER = 'betaevobusiness@gmail.com';
 export const SUPPORT_RESPONSE_SLA =
   'Our support team aims to respond within 24 hours.';
 

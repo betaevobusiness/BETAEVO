@@ -29,7 +29,7 @@ const TOP100_MAX_SUCCESSFUL_ORDERS = 100;
 const EXCHANGE_WINDOW_DAYS = 15;
 const ADMIN_BOOTSTRAP_EMAIL = 'betaevobusiness@gmail.com';
 const SUPPORT_EMAIL =
-  (process.env.SUPPORT_EMAIL || '').trim() || 'SUPPORT_EMAIL_PLACEHOLDER';
+  (process.env.SUPPORT_EMAIL || '').trim() || ADMIN_BOOTSTRAP_EMAIL;
 
 const UPLOAD_DIR = path.resolve(__dirname, '.private_uploads');
 if (!fs.existsSync(UPLOAD_DIR)) {
@@ -987,13 +987,29 @@ async function startServer() {
       });
 
       const raw = (interaction.output_text || '').trim();
-      const parsed = JSON.parse(raw) as {
+      const unfenced = raw
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      let parsed: {
         reply?: string;
         shouldEscalate?: boolean;
         issueCategory?: string;
         summary?: string;
         priority?: string;
-      };
+      } = {};
+      try {
+        parsed = JSON.parse(unfenced) as typeof parsed;
+      } catch {
+        parsed = {
+          reply:
+            unfenced ||
+            'I can help with BETAEVO orders, TOP100, and our 15-day exchange policy.',
+          shouldEscalate: false,
+          issueCategory: 'General Inquiry',
+          priority: 'Medium',
+        };
+      }
 
       const priority = ['Low', 'Medium', 'High', 'Urgent'].includes(
         String(parsed.priority),
@@ -1025,6 +1041,11 @@ async function startServer() {
           'Unable to reach the AI support assistant right now. Please try again or raise a support ticket.',
       });
     }
+  });
+
+  // Return clean 404 JSON for unmatched /api/* endpoints instead of falling through to SPA HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   // Safe JSON error handler for malformed JSON bodies or oversized payloads

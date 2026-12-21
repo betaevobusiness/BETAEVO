@@ -18,15 +18,17 @@ export const evidenceService = {
       body: file,
     });
 
-    const data = (await res.json()) as ExchangeEvidenceFile & { error?: string };
-    if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as Partial<ExchangeEvidenceFile> & {
+      error?: string;
+    };
+    if (!res.ok || !data.fileId || !data.fileName || !data.mimeType || !data.kind) {
       throw new Error(data.error || 'Failed to upload evidence file.');
     }
     return {
       fileId: data.fileId,
       fileName: data.fileName,
       mimeType: data.mimeType,
-      sizeBytes: data.sizeBytes,
+      sizeBytes: Number(data.sizeBytes ?? file.size),
       kind: data.kind,
     };
   },
@@ -59,9 +61,10 @@ export const evidenceService = {
     const a = document.createElement('a');
     a.href = objectUrl;
     a.download = file.fileName;
+    a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
   },
 };

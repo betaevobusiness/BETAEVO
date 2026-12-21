@@ -4,14 +4,18 @@ export interface BetaevoMaterials {
   chromeShell: THREE.MeshPhysicalMaterial;
   chromeMachined: THREE.MeshPhysicalMaterial;
   chromeEarbud: THREE.MeshPhysicalMaterial;
+  chromeBezel: THREE.MeshPhysicalMaterial;
+  speakerGrille: THREE.MeshStandardMaterial;
   lidWhite: THREE.MeshPhysicalMaterial;
   lidInnerWhite: THREE.MeshStandardMaterial;
   lidInnerCeiling: THREE.MeshStandardMaterial;
   lidLogoDecal: THREE.MeshStandardMaterial;
   deckGrey: THREE.MeshStandardMaterial;
   wellGrey: THREE.MeshStandardMaterial;
+  wellFloor: THREE.MeshStandardMaterial;
   seamDark: THREE.MeshStandardMaterial;
   portCavity: THREE.MeshStandardMaterial;
+  sensorLens: THREE.MeshPhysicalMaterial;
   goldContact: THREE.MeshStandardMaterial;
   siliconeBridge: THREE.MeshPhysicalMaterial;
   labelL: THREE.MeshStandardMaterial;
@@ -22,14 +26,15 @@ export interface BetaevoMaterials {
 }
 
 /**
- * High-contrast dark-luxury studio softbox PMREM environment map
- * producing natural liquid-chrome reflections against deep midnight black (#080B12).
+ * High-contrast dark-luxury studio softbox PMREM environment map tuned to match
+ * the deep liquid gunmetal-chrome reflections in the real BETAEVO product photos.
  */
 export function createStudioEnvironmentMap(
   renderer: THREE.WebGLRenderer,
 ): THREE.Texture {
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x11151d);
+  // Deep charcoal studio room for crisp black-vs-white chrome reflection contrast
+  envScene.background = new THREE.Color(0x06080d);
 
   const addPanel = (
     w: number,
@@ -51,32 +56,33 @@ export function createStudioEnvironmentMap(
     envScene.add(mesh);
   };
 
-  // Bright overhead cyclorama softbox
-  addPanel(16, 12, 0xfbfcfe, 3.2, [0, 8.5, 0.5], [0, 0, 0]);
-  // Restrained warm cream architectural key strip
-  addPanel(7.5, 11, 0xfff3e4, 4.1, [8.2, 4.2, 6.2], [0, 0, 0]);
-  // Cool silver fill strip
-  addPanel(6.8, 9.5, 0xe8eff8, 2.35, [-8.5, 3.0, 5.2], [0, 0, 0]);
-  // Crisp rear rim light bar
-  addPanel(15, 2.2, 0xffffff, 5.0, [0, 5.4, -7.8], [0, 0, 0]);
-  // Thin upper-front specular ribbon for double-glint chrome lip highlights
-  addPanel(18, 0.65, 0xffffff, 4.6, [0, 2.65, 8.8], [0, 0.2, 0]);
-  addPanel(16, 0.42, 0xf4f8ff, 3.2, [0, 1.35, 9.0], [0, 0, 0]);
-  // Vertical side catchlights for curved chrome shoulders
-  addPanel(1.3, 8.5, 0xf9fbff, 2.8, [9.2, 0.5, -1.5], [0, 0, 0]);
-  addPanel(1.1, 8.5, 0xdce6f5, 2.1, [-9.2, 0.2, -1.2], [0, 0, 0]);
-  // Crisp dark equator horizon bands for authentic mirror-chrome contrast
-  addPanel(26, 2.2, 0x050609, 1.0, [0, -0.35, 8.4], [0, 0, 0]);
-  addPanel(26, 2.2, 0x050609, 1.0, [0, -0.35, -8.4], [0, 0, 0]);
-  addPanel(26, 2.2, 0x06070a, 1.0, [9.8, -0.4, 0], [0, 0, 0]);
-  addPanel(26, 2.2, 0x06070a, 1.0, [-9.8, -0.4, 0], [0, 0, 0]);
-  // Mid-grey lower floor bounce so chrome belly stays luminous
-  addPanel(18, 14, 0x7d838e, 1.18, [0, -7.8, 0.5], [0, 0, 0]);
-  addPanel(11, 2.4, 0x9aa3b2, 1.25, [0, -3.6, 7.6], [0, 0, 0]);
+  // Large curved-feel overhead studio softbox (creates smooth liquid crown reflection)
+  addPanel(15, 10, 0xfafbfd, 3.6, [0, 8.6, 1.0], [0, 0, 0]);
+  // Sculpted warm ivory key softbox (matches warm stone bounce visible in macro photos)
+  addPanel(5.8, 10.5, 0xfff3e0, 5.2, [8.0, 4.4, 5.8], [0, 0, 0]);
+  // Cool silver-white vertical side softbox for opposite chrome hemisphere
+  addPanel(4.2, 9.5, 0xe4edf9, 3.4, [-8.4, 3.2, 4.8], [0, 0, 0]);
+  // High-intensity rear rim bar to carve out earbud & case silhouette
+  addPanel(16, 1.9, 0xffffff, 6.2, [0, 5.2, -7.8], [0, 0, 0]);
+  // Razor-sharp upper-front double specular ribbons for realistic chrome glints
+  addPanel(18, 0.42, 0xffffff, 5.8, [0, 3.0, 8.8], [0, 0.2, 0]);
+  addPanel(16, 0.28, 0xedf4ff, 3.9, [0, 1.55, 9.1], [0, 0, 0]);
+  // Narrow side edge catchlight strips
+  addPanel(0.85, 8.2, 0xf7fbff, 4.1, [9.3, 0.9, -1.6], [0, 0, 0]);
+  addPanel(0.8, 8.2, 0xdbe5f4, 3.0, [-9.3, 0.6, -1.4], [0, 0, 0]);
+  // Deep matte-black negative fill flags right along the equator (key to real chrome!)
+  addPanel(28, 2.8, 0x020305, 1.0, [0, -0.2, 8.0], [0, 0, 0]);
+  addPanel(28, 2.8, 0x020305, 1.0, [0, -0.2, -8.0], [0, 0, 0]);
+  addPanel(28, 2.8, 0x020305, 1.0, [9.6, -0.35, 0], [0, 0, 0]);
+  addPanel(28, 2.8, 0x020305, 1.0, [-9.6, -0.35, 0], [0, 0, 0]);
+  // Subtle warm-travertine studio ground bounce so the lower curve feels grounded & luminous
+  addPanel(18, 14, 0x76726c, 1.08, [0, -7.8, 0.8], [0, 0, 0]);
+  addPanel(10, 1.6, 0x9da2ac, 1.35, [0, -3.5, 7.6], [0, 0, 0]);
+  addPanel(9, 1.4, 0x878d99, 1.0, [0, -3.6, -7.4], [0, 0, 0]);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  const renderTarget = pmrem.fromScene(envScene, 0.032);
+  const renderTarget = pmrem.fromScene(envScene, 0.024);
   const envTexture = renderTarget.texture;
 
   envScene.traverse((obj) => {
@@ -91,6 +97,154 @@ export function createStudioEnvironmentMap(
   return envTexture;
 }
 
+/**
+ * High-resolution staggered hexagonal acoustic speaker grille (map + bump + roughness).
+ */
+function createSpeakerGrilleTextures(maxAnisotropy: number): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const size = 512;
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  const outerR = size * 0.455;
+
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = size;
+  cCanvas.height = size;
+  const cCtx = cCanvas.getContext('2d')!;
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = size;
+  bCanvas.height = size;
+  const bCtx = bCanvas.getContext('2d')!;
+
+  const rCanvas = document.createElement('canvas');
+  rCanvas.width = size;
+  rCanvas.height = size;
+  const rCtx = rCanvas.getContext('2d')!;
+
+  // Base brushed dark-titanium metallic backing
+  const baseGrad = cCtx.createRadialGradient(cx, cy, size * 0.06, cx, cy, outerR);
+  baseGrad.addColorStop(0, '#494e56');
+  baseGrad.addColorStop(0.75, '#333840');
+  baseGrad.addColorStop(0.95, '#1d2026');
+  baseGrad.addColorStop(1, '#5d636e');
+  cCtx.fillStyle = baseGrad;
+  cCtx.fillRect(0, 0, size, size);
+
+  bCtx.fillStyle = '#cfcfcf';
+  bCtx.fillRect(0, 0, size, size);
+
+  rCtx.fillStyle = '#5e5e5e';
+  rCtx.fillRect(0, 0, size, size);
+
+  // Subtle recessed dark rim bevel
+  cCtx.beginPath();
+  cCtx.arc(cx, cy, outerR, 0, Math.PI * 2);
+  cCtx.lineWidth = 14;
+  cCtx.strokeStyle = '#14171c';
+  cCtx.stroke();
+
+  bCtx.beginPath();
+  bCtx.arc(cx, cy, outerR, 0, Math.PI * 2);
+  bCtx.lineWidth = 16;
+  bCtx.strokeStyle = '#202020';
+  bCtx.stroke();
+
+  // Concentric hex-staggered precision micro-perforations
+  const spacing = 22;
+  const rowH = spacing * 0.866;
+  const holeR = 6.9;
+  const maxHoleDist = outerR - 22;
+
+  for (let row = -12; row <= 12; row++) {
+    const y = cy + row * rowH;
+    const xOffset = (Math.abs(row) % 2) * (spacing * 0.5);
+    for (let col = -12; col <= 12; col++) {
+      const x = cx + col * spacing + xOffset;
+      const dist = Math.hypot(x - cx, y - cy);
+      if (dist > maxHoleDist) continue;
+
+      // Subtle beveled bright lip around each hole
+      cCtx.beginPath();
+      cCtx.arc(x, y, holeR + 1.6, 0, Math.PI * 2);
+      cCtx.fillStyle = '#686f7a';
+      cCtx.fill();
+
+      // Deep dark acoustic aperture
+      cCtx.beginPath();
+      cCtx.arc(x, y, holeR, 0, Math.PI * 2);
+      cCtx.fillStyle = '#090a0d';
+      cCtx.fill();
+
+      // Recessed hole in bump map
+      bCtx.beginPath();
+      bCtx.arc(x, y, holeR + 0.5, 0, Math.PI * 2);
+      bCtx.fillStyle = '#080808';
+      bCtx.fill();
+
+      // Matte interior inside holes vs metallic lands
+      rCtx.beginPath();
+      rCtx.arc(x, y, holeR, 0, Math.PI * 2);
+      rCtx.fillStyle = '#ededed';
+      rCtx.fill();
+    }
+  }
+
+  // Fine inner bright machined ring highlight
+  cCtx.beginPath();
+  cCtx.arc(cx, cy, outerR - 8, 0, Math.PI * 2);
+  cCtx.lineWidth = 4;
+  cCtx.strokeStyle = 'rgba(205, 212, 224, 0.55)';
+  cCtx.stroke();
+
+  const map = new THREE.CanvasTexture(cCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = maxAnisotropy;
+  map.needsUpdate = true;
+
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.anisotropy = maxAnisotropy;
+  bumpMap.needsUpdate = true;
+
+  const roughnessMap = new THREE.CanvasTexture(rCanvas);
+  roughnessMap.anisotropy = maxAnisotropy;
+  roughnessMap.needsUpdate = true;
+
+  return { map, bumpMap, roughnessMap };
+}
+
+/**
+ * Subtle velvety micro-stipple bump texture for soft-touch matte white silicone C-bridge.
+ */
+function createSiliconeMicroTexture(maxAnisotropy: number): THREE.DataTexture {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4);
+  // Deterministic pseudo-noise (no external assets)
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < size * size; i++) {
+    const v = Math.floor(118 + rand() * 34);
+    const idx = i * 4;
+    data[idx] = v;
+    data[idx + 1] = v;
+    data[idx + 2] = v;
+    data[idx + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 2);
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createLidLogoTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const width = 1024;
   const height = 512;
@@ -100,7 +254,8 @@ function createLidLogoTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, width, height);
 
-  ctx.fillStyle = '#232528';
+  // Dark charcoal-graphite ink matching the real closed-case photo
+  ctx.fillStyle = '#24272c';
 
   ctx.save();
   const monoScale = 3.25;
@@ -129,8 +284,8 @@ function createLidLogoTexture(maxAnisotropy: number): THREE.CanvasTexture {
   ctx.restore();
 
   ctx.save();
-  ctx.strokeStyle = '#232528';
-  ctx.fillStyle = '#232528';
+  ctx.strokeStyle = '#24272c';
+  ctx.fillStyle = '#24272c';
   ctx.lineWidth = 10.5;
   ctx.lineCap = 'butt';
   ctx.lineJoin = 'miter';
@@ -237,17 +392,20 @@ function createDeckLabelTexture(
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, size, size);
 
+  // Subtle debossed ring matching the open-case photo
   ctx.beginPath();
-  ctx.arc(128, 128, 102, 0, Math.PI * 2);
-  ctx.fillStyle = '#cccfcc';
-  ctx.fill();
-
+  ctx.arc(128, 128, 98, 0, Math.PI * 2);
   ctx.lineWidth = 10;
-  ctx.strokeStyle = '#9aa09c';
+  ctx.strokeStyle = 'rgba(130, 134, 132, 0.72)';
   ctx.stroke();
 
-  ctx.fillStyle = '#62686d';
-  ctx.font = '700 116px "Sora", system-ui, sans-serif';
+  ctx.beginPath();
+  ctx.arc(128, 128, 86, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(224, 223, 217, 0.48)';
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(98, 102, 105, 0.85)';
+  ctx.font = '600 112px "Sora", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(letter, 128, 134);
@@ -259,6 +417,10 @@ function createDeckLabelTexture(
   return texture;
 }
 
+/**
+ * Inner lid ceiling with contoured double-pocket recesses and subtle
+ * laser-etched compliance typography matching the real open-case photo.
+ */
 function createInnerLidRecessTexture(maxAnisotropy: number): {
   map: THREE.CanvasTexture;
   bumpMap: THREE.CanvasTexture;
@@ -266,16 +428,19 @@ function createInnerLidRecessTexture(maxAnisotropy: number): {
   const width = 1024;
   const height = 512;
 
-  const drawCloud = (ctx: CanvasRenderingContext2D, filled: string) => {
-    ctx.beginPath();
+  const drawRecesses = (ctx: CanvasRenderingContext2D, filled: string) => {
     const cx = width * 0.5;
     const cy = height * 0.5;
-    ctx.ellipse(cx - 245, cy, 178, 148, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx - 102, cy + 4, 128, 118, 0, 0, Math.PI * 2);
-    ctx.roundRect(cx - 65, cy - 82, 130, 164, 52);
-    ctx.ellipse(cx + 102, cy + 4, 128, 118, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + 245, cy, 178, 148, 0, 0, Math.PI * 2);
+    ctx.beginPath();
+    // Outer left/right dome pockets for the C-bridges & speaker balls
+    ctx.ellipse(cx - 255, cy, 182, 152, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 255, cy, 182, 152, 0, 0, Math.PI * 2);
     ctx.fillStyle = filled;
+    ctx.fill();
+
+    // Central softly curved recess bridge
+    ctx.beginPath();
+    ctx.roundRect(cx - 175, cy - 118, 350, 236, 68);
     ctx.fill();
   };
 
@@ -287,16 +452,41 @@ function createInnerLidRecessTexture(maxAnisotropy: number): {
   cCtx.fillRect(0, 0, width, height);
 
   cCtx.save();
-  cCtx.filter = 'blur(18px)';
-  drawCloud(cCtx, '#d1d2ce');
+  cCtx.filter = 'blur(20px)';
+  drawRecesses(cCtx, '#cccdc8');
   cCtx.restore();
 
   cCtx.save();
-  cCtx.filter = 'blur(7px)';
+  cCtx.filter = 'blur(8px)';
   cCtx.translate(width * 0.5, height * 0.5);
-  cCtx.scale(0.94, 0.9);
+  cCtx.scale(0.93, 0.89);
   cCtx.translate(-width * 0.5, -height * 0.5);
-  drawCloud(cCtx, '#e0e1dd');
+  drawRecesses(cCtx, '#ddddd7');
+  cCtx.restore();
+
+  // Subtle laser-etched interior compliance text (matches photo_2026-12-20_13-32-10)
+  cCtx.save();
+  cCtx.fillStyle = 'rgba(72, 75, 80, 0.62)';
+  cCtx.font = '500 20px "Inter", system-ui, sans-serif';
+  cCtx.textAlign = 'left';
+  cCtx.fillText('BETAEVO  Model: BE-001', 298, 224);
+  cCtx.font = '400 17px "Inter", system-ui, sans-serif';
+  cCtx.fillText('Input: 5V ⎓ 1A   Output: 5V ⎓ 0.2A', 298, 254);
+  cCtx.fillText('Wireless Earbuds  Made in India', 298, 282);
+
+  // Clean CE compliance glyph on right side of recess
+  cCtx.strokeStyle = 'rgba(72, 75, 80, 0.58)';
+  cCtx.lineWidth = 4;
+  cCtx.beginPath();
+  cCtx.arc(680, 260, 20, Math.PI * 0.55, Math.PI * 1.45);
+  cCtx.stroke();
+  cCtx.beginPath();
+  cCtx.arc(728, 260, 20, Math.PI * 0.55, Math.PI * 1.45);
+  cCtx.stroke();
+  cCtx.beginPath();
+  cCtx.moveTo(710, 260);
+  cCtx.lineTo(726, 260);
+  cCtx.stroke();
   cCtx.restore();
 
   const bCanvas = document.createElement('canvas');
@@ -306,8 +496,8 @@ function createInnerLidRecessTexture(maxAnisotropy: number): {
   bCtx.fillStyle = '#ffffff';
   bCtx.fillRect(0, 0, width, height);
   bCtx.save();
-  bCtx.filter = 'blur(16px)';
-  drawCloud(bCtx, '#353535');
+  bCtx.filter = 'blur(18px)';
+  drawRecesses(bCtx, '#3a3a3a');
   bCtx.restore();
 
   const map = new THREE.CanvasTexture(cCanvas);
@@ -328,11 +518,11 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(128, 128, 14, 128, 128, 122);
-  grad.addColorStop(0, 'rgba(2, 4, 8, 0.8)');
-  grad.addColorStop(0.45, 'rgba(4, 6, 12, 0.42)');
-  grad.addColorStop(0.78, 'rgba(4, 6, 12, 0.1)');
-  grad.addColorStop(1, 'rgba(4, 6, 12, 0)');
+  const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 122);
+  grad.addColorStop(0, 'rgba(1, 2, 6, 0.85)');
+  grad.addColorStop(0.42, 'rgba(3, 5, 10, 0.45)');
+  grad.addColorStop(0.76, 'rgba(3, 5, 10, 0.11)');
+  grad.addColorStop(1, 'rgba(3, 5, 10, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -349,118 +539,174 @@ export function createBetaevoMaterials(
   const labelLTex = createDeckLabelTexture('L', maxAnisotropy);
   const labelRTex = createDeckLabelTexture('R', maxAnisotropy);
   const ceiling = createInnerLidRecessTexture(maxAnisotropy);
+  const grille = createSpeakerGrilleTextures(maxAnisotropy);
+  const siliconeBump = createSiliconeMicroTexture(maxAnisotropy);
   const shadowTex = createContactShadowTexture();
 
+  // Deep liquid gunmetal-silver chrome matching lower case shell in real photos
   const chromeShell = new THREE.MeshPhysicalMaterial({
-    color: 0xf6f7f9,
+    color: 0xe2e6ed,
     metalness: 1.0,
-    roughness: 0.038,
+    roughness: 0.024,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.032,
+    reflectivity: 1.0,
+    envMapIntensity: 1.65,
+  });
+
+  // Slightly brushed machined stainless/chrome for hinge, grommets & USB-C bezel
+  const chromeMachined = new THREE.MeshPhysicalMaterial({
+    color: 0xd5dae2,
+    metalness: 0.98,
+    roughness: 0.13,
+    anisotropy: 0.55,
     clearcoat: 0.35,
-    clearcoatRoughness: 0.06,
+    clearcoatRoughness: 0.08,
     envMapIntensity: 1.38,
   });
 
-  const chromeMachined = new THREE.MeshPhysicalMaterial({
-    color: 0xf2f4f7,
-    metalness: 1.0,
-    roughness: 0.065,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.09,
-    envMapIntensity: 1.32,
-  });
-
+  // Ultra-mirror liquid chrome for earbud acoustic orbs & anchor beans
   const chromeEarbud = new THREE.MeshPhysicalMaterial({
-    color: 0xf6f8fa,
+    color: 0xe8ecf3,
     metalness: 1.0,
-    roughness: 0.035,
-    clearcoat: 0.4,
-    clearcoatRoughness: 0.04,
-    envMapIntensity: 1.42,
+    roughness: 0.018,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.02,
+    reflectivity: 1.0,
+    envMapIntensity: 1.72,
   });
 
+  // Fine polished bezel ring around perforated speaker grille
+  const chromeBezel = new THREE.MeshPhysicalMaterial({
+    color: 0xcbd0d8,
+    metalness: 1.0,
+    roughness: 0.09,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.06,
+    envMapIntensity: 1.45,
+  });
+
+  // Crisp hex-perforated dark metallic acoustic mesh grille
+  const speakerGrille = new THREE.MeshStandardMaterial({
+    map: grille.map,
+    bumpMap: grille.bumpMap,
+    bumpScale: 0.026,
+    roughnessMap: grille.roughnessMap,
+    metalness: 0.82,
+    roughness: 0.55,
+    envMapIntensity: 0.85,
+  });
+
+  // Pearl-ivory high-gloss ceramic upper case shell
   const lidWhite = new THREE.MeshPhysicalMaterial({
-    color: 0xecebe5,
-    metalness: 0.02,
-    roughness: 0.13,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.065,
-    envMapIntensity: 1.05,
+    color: 0xf1f0ea,
+    metalness: 0.0,
+    roughness: 0.11,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.04,
+    reflectivity: 0.65,
+    envMapIntensity: 1.08,
   });
 
   const lidInnerWhite = new THREE.MeshStandardMaterial({
-    color: 0xe5e5df,
+    color: 0xe8e7e0,
     metalness: 0.0,
-    roughness: 0.36,
-    envMapIntensity: 0.85,
+    roughness: 0.38,
+    envMapIntensity: 0.82,
   });
 
   const lidInnerCeiling = new THREE.MeshStandardMaterial({
     map: ceiling.map,
     bumpMap: ceiling.bumpMap,
-    bumpScale: 0.035,
+    bumpScale: 0.032,
     metalness: 0.0,
-    roughness: 0.42,
-    envMapIntensity: 0.8,
+    roughness: 0.45,
+    envMapIntensity: 0.78,
   });
 
   const lidLogoDecal = new THREE.MeshStandardMaterial({
     map: lidLogoTex,
     transparent: true,
-    metalness: 0.05,
-    roughness: 0.32,
+    metalness: 0.06,
+    roughness: 0.28,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
 
+  // Matte warm-white molded interior cradle matching real open-case photos
   const deckGrey = new THREE.MeshStandardMaterial({
-    color: 0xd6d8d5,
-    metalness: 0.02,
-    roughness: 0.62,
-    envMapIntensity: 0.72,
+    color: 0xe8e7e1,
+    metalness: 0.0,
+    roughness: 0.46,
+    envMapIntensity: 0.78,
   });
 
   const wellGrey = new THREE.MeshStandardMaterial({
-    color: 0xb7bab5,
-    metalness: 0.02,
-    roughness: 0.68,
-    envMapIntensity: 0.55,
+    color: 0xcbcac4,
+    metalness: 0.0,
+    roughness: 0.62,
+    envMapIntensity: 0.52,
   });
 
+  const wellFloor = new THREE.MeshStandardMaterial({
+    color: 0xb1b2ae,
+    metalness: 0.0,
+    roughness: 0.76,
+    envMapIntensity: 0.38,
+  });
+
+  // Hairline dark titanium parting seam (fine, metallic, not rubbery)
   const seamDark = new THREE.MeshStandardMaterial({
-    color: 0x26282c,
-    metalness: 0.25,
-    roughness: 0.62,
+    color: 0x1a1e24,
+    metalness: 0.78,
+    roughness: 0.34,
+    envMapIntensity: 0.75,
   });
 
   const portCavity = new THREE.MeshStandardMaterial({
-    color: 0x0b0c0e,
-    metalness: 0.1,
-    roughness: 0.85,
+    color: 0x060709,
+    metalness: 0.08,
+    roughness: 0.9,
   });
 
+  // Glossy black optical proximity/wear sensor lens
+  const sensorLens = new THREE.MeshPhysicalMaterial({
+    color: 0x040507,
+    metalness: 0.12,
+    roughness: 0.06,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    envMapIntensity: 1.4,
+  });
+
+  // Warm champagne-gold spring pogo charging pins & pads
   const goldContact = new THREE.MeshStandardMaterial({
-    color: 0xc5a25d,
-    metalness: 0.96,
-    roughness: 0.2,
-    envMapIntensity: 1.2,
+    color: 0xd9b361,
+    metalness: 0.98,
+    roughness: 0.15,
+    envMapIntensity: 1.38,
   });
 
+  // Velvety matte soft-touch warm-white silicone C-bridge
   const siliconeBridge = new THREE.MeshPhysicalMaterial({
-    color: 0xe7e8e4,
+    color: 0xf1f0eb,
     metalness: 0.0,
-    roughness: 0.46,
-    clearcoat: 0.08,
-    clearcoatRoughness: 0.52,
-    envMapIntensity: 0.82,
+    roughness: 0.78,
+    sheen: 0.42,
+    sheenRoughness: 0.72,
+    sheenColor: new THREE.Color(0xffffff),
+    bumpMap: siliconeBump,
+    bumpScale: 0.0022,
+    envMapIntensity: 0.76,
   });
 
   const labelL = new THREE.MeshStandardMaterial({
     map: labelLTex,
     transparent: true,
     metalness: 0.0,
-    roughness: 0.58,
+    roughness: 0.62,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
@@ -470,7 +716,7 @@ export function createBetaevoMaterials(
     map: labelRTex,
     transparent: true,
     metalness: 0.0,
-    roughness: 0.58,
+    roughness: 0.62,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
@@ -480,7 +726,7 @@ export function createBetaevoMaterials(
     map: shadowTex,
     transparent: true,
     depthWrite: false,
-    opacity: 0.72,
+    opacity: 0.74,
   });
 
   const textures = [
@@ -489,6 +735,10 @@ export function createBetaevoMaterials(
     labelRTex,
     ceiling.map,
     ceiling.bumpMap,
+    grille.map,
+    grille.bumpMap,
+    grille.roughnessMap,
+    siliconeBump,
     shadowTex,
   ];
 
@@ -496,14 +746,18 @@ export function createBetaevoMaterials(
     chromeShell,
     chromeMachined,
     chromeEarbud,
+    chromeBezel,
+    speakerGrille,
     lidWhite,
     lidInnerWhite,
     lidInnerCeiling,
     lidLogoDecal,
     deckGrey,
     wellGrey,
+    wellFloor,
     seamDark,
     portCavity,
+    sensorLens,
     goldContact,
     siliconeBridge,
     labelL,
@@ -515,14 +769,18 @@ export function createBetaevoMaterials(
     chromeShell,
     chromeMachined,
     chromeEarbud,
+    chromeBezel,
+    speakerGrille,
     lidWhite,
     lidInnerWhite,
     lidInnerCeiling,
     lidLogoDecal,
     deckGrey,
     wellGrey,
+    wellFloor,
     seamDark,
     portCavity,
+    sensorLens,
     goldContact,
     siliconeBridge,
     labelL,
