@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -69,6 +69,7 @@ export function CheckoutView({
     null,
   );
   const [couponBusy, setCouponBusy] = useState(false);
+  const skipNextAutoRecomputeRef = useRef(false);
 
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethodId>('razorpay');
@@ -126,8 +127,14 @@ export function CheckoutView({
   }, []);
 
   useEffect(() => {
+    if (skipNextAutoRecomputeRef.current) {
+      skipNextAutoRecomputeRef.current = false;
+      return;
+    }
     if (totalQty > 0) {
-      void recomputePrice(appliedCode);
+      void recomputePrice(appliedCode).catch(() => {
+        // Retain last valid calculation when backend is temporarily unreachable
+      });
     }
   }, [totalQty, appliedCode, recomputePrice]);
 
@@ -160,6 +167,9 @@ export function CheckoutView({
       if (res.couponStatus === 'applied') {
         setAppliedCode(code);
       } else {
+        if (appliedCode !== '') {
+          skipNextAutoRecomputeRef.current = true;
+        }
         setAppliedCode('');
       }
     } catch (err) {
@@ -374,6 +384,14 @@ export function CheckoutView({
                       : 'Free'}
                   </dd>
                 </div>
+                {confirmedOrder.taxInr > 0 && (
+                  <div className="flex justify-between">
+                    <dt>Tax</dt>
+                    <dd className="font-mono text-[#F5EFE3]">
+                      {formatInr(confirmedOrder.taxInr)}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-[#303644] pt-2 font-semibold text-[#F5EFE3]">
                   <dt>Total Payable</dt>
                   <dd className="font-mono">

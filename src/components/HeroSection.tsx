@@ -55,6 +55,17 @@ export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
     }
   };
 
+  const handleScrollCue = () => {
+    const el =
+      document.getElementById('product-highlights') ||
+      document.getElementById('product-showcase');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      onNavigate('product-detail');
+    }
+  };
+
   return (
     <section className="relative flex min-h-[100svh] flex-col justify-between overflow-x-clip bg-[#080B12] pt-[78px]">
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-5 pb-6 pt-8 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12 lg:pb-10">
@@ -130,7 +141,7 @@ export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
           </div>
           <button
             type="button"
-            onClick={handleExploreScroll}
+            onClick={handleScrollCue}
             className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
           >
             <span>Scroll</span>

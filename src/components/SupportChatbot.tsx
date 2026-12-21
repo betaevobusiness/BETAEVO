@@ -53,10 +53,16 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
   const [needsSignInForEscalation, setNeedsSignInForEscalation] =
     useState(false);
   const [error, setError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length <= 1 && !sending) return;
+    if (listRef.current) {
+      listRef.current.scrollTo({
+        top: listRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
   }, [messages, open, sending]);
 
   const sendMessage = async (textRaw: string) => {
@@ -258,7 +264,7 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
         )}
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {messages.map((msg, idx) => (
           <div
             key={`${msg.timestamp}-${idx}`}
@@ -332,7 +338,6 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
             ))}
           </div>
         )}
-        <div ref={bottomRef} />
       </div>
 
       <form

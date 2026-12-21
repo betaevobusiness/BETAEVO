@@ -56,7 +56,7 @@ const SpecEntryCard = memo(function SpecEntryCard({
 }) {
   const Icon = SPEC_ICONS[item.icon];
   return (
-    <div
+    <li
       className={`flex items-start gap-3.5 rounded-xl border border-[#303644] ${cardBgClass} px-4 py-3.5`}
     >
       <span
@@ -66,14 +66,14 @@ const SpecEntryCard = memo(function SpecEntryCard({
         <Icon className="h-4 w-4" strokeWidth={1.85} />
       </span>
       <div className="min-w-0 flex-1">
-        <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#A7ABB5]">
+        <span className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#A7ABB5]">
           {item.title}
-        </dt>
-        <dd className="mt-0.5 text-sm font-semibold leading-snug text-[#F5EFE3]">
+        </span>
+        <span className="mt-0.5 block text-sm font-semibold leading-snug text-[#F5EFE3]">
           {item.value}
-        </dd>
+        </span>
       </div>
-    </div>
+    </li>
   );
 });
 
@@ -151,8 +151,8 @@ export const ProductFeaturesAccordion = memo(function ProductFeaturesAccordion({
         }`}
       >
         <div className="overflow-hidden">
-          <dl className="grid grid-cols-1 gap-3 border-t border-[#303644]/80 p-4 sm:p-5 md:grid-cols-2">
-            <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-1 gap-3 border-t border-[#303644]/80 p-4 sm:p-5 md:grid-cols-2">
+            <ul className="flex flex-col gap-3">
               {leftItems.map((item) => (
                 <SpecEntryCard
                   key={item.id}
@@ -161,8 +161,8 @@ export const ProductFeaturesAccordion = memo(function ProductFeaturesAccordion({
                   iconBgClass={iconBgClass}
                 />
               ))}
-            </div>
-            <div className="flex flex-col gap-3">
+            </ul>
+            <ul className="flex flex-col gap-3">
               {rightItems.map((item) => (
                 <SpecEntryCard
                   key={item.id}
@@ -171,8 +171,8 @@ export const ProductFeaturesAccordion = memo(function ProductFeaturesAccordion({
                   iconBgClass={iconBgClass}
                 />
               ))}
-            </div>
-          </dl>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
