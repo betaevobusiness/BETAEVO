@@ -5,6 +5,8 @@ import { BETAEVO_PRODUCT, OPEN_CASE_PHOTO_URL } from '../data/product';
 import { AppView } from '../types/app';
 import { LineReveal, MagneticButton } from './MotionPrimitives';
 import { MoreFromBetaevo } from './MoreFromBetaevo';
+import { ProductBenefitsSection } from './ProductBenefitsSection';
+import { ProductFeaturesAccordion } from './ProductFeaturesAccordion';
 import { ProductPhoto } from './ProductPhoto';
 
 const Betaevo3DViewer = lazy(() =>
@@ -241,6 +243,12 @@ export function PublicLandingPage({
                 )}
               </div>
 
+              <ProductFeaturesAccordion
+                features={BETAEVO_PRODUCT.featureSpecs}
+                surface="section"
+                className="mt-6"
+              />
+
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <MagneticButton
                   type="button"
@@ -280,7 +288,12 @@ export function PublicLandingPage({
         </div>
       </section>
 
-      <MoreFromBetaevo bgClass="bg-[#080B12]" onNavigate={onNavigate} />
+      <ProductBenefitsSection
+        bgClass="bg-[#080B12]"
+        cardBgClass="bg-[#151C2B]"
+      />
+
+      <MoreFromBetaevo bgClass="bg-[#10182A]" onNavigate={onNavigate} />
     </div>
   );
 }

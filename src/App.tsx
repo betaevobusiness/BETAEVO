@@ -38,9 +38,9 @@ const AdminPortal = lazy(() =>
 const AuthViews = lazy(() =>
   import('./components/AuthViews').then((m) => ({ default: m.AuthViews })),
 );
-const BrandExperience = lazy(() =>
-  import('./components/BrandExperience').then((m) => ({
-    default: m.BrandExperience,
+const ProductBenefitsSection = lazy(() =>
+  import('./components/ProductBenefitsSection').then((m) => ({
+    default: m.ProductBenefitsSection,
   })),
 );
 const CartDrawer = lazy(() =>
@@ -319,6 +319,10 @@ export default function App() {
             ) : (
               <Suspense fallback={<ViewFallback />}>
                 <HeroSection ready onNavigate={handleNavigate} />
+                <ProductBenefitsSection
+                  bgClass="bg-[#080B12]"
+                  cardBgClass="bg-[#151C2B]"
+                />
                 <ProductShowcase
                   currentUser={currentUser}
                   onAddToCart={handleAddToCart}
@@ -326,7 +330,6 @@ export default function App() {
                   onNavigate={handleNavigate}
                   onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
                 />
-                <BrandExperience />
                 <MoreFromBetaevo
                   bgClass="bg-[#080B12]"
                   onNavigate={handleNavigate}

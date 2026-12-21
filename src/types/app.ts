@@ -43,6 +43,29 @@ export interface ProductSpecRow {
   value: string;
 }
 
+export type ProductFeatureSpecIcon =
+  | 'bluetooth'
+  | 'waveform'
+  | 'mic'
+  | 'zap'
+  | 'hand'
+  | 'volume'
+  | 'battery'
+  | 'droplets'
+  | 'gamepad'
+  | 'smartphone';
+
+export type ProductFeatureSpecStatus = 'confirmed' | 'unconfirmed' | 'hidden';
+
+export interface ProductFeatureSpec {
+  id: string;
+  title: string;
+  value: string | null;
+  icon: ProductFeatureSpecIcon;
+  column: 'left' | 'right';
+  status: ProductFeatureSpecStatus;
+}
+
 export interface BetaevoProduct {
   id: string;
   sku: string;
@@ -60,6 +83,7 @@ export interface BetaevoProduct {
   shippingFee: number;
   media: ProductMediaItem[];
   specs: ProductSpecRow[];
+  featureSpecs: ProductFeatureSpec[];
   inTheBox: string[];
 }
 

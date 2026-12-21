@@ -13,6 +13,7 @@ import { BETAEVO_PRODUCT } from '../data/product';
 import { commerceService } from '../services/commerceService';
 import { AppView, UserProfile } from '../types/app';
 import { MagneticButton } from './MotionPrimitives';
+import { ProductFeaturesAccordion } from './ProductFeaturesAccordion';
 import { ProductPhoto } from './ProductPhoto';
 
 const ProductReviewsSection = lazy(() =>
@@ -40,7 +41,6 @@ export function ProductShowcase({
 }: ProductShowcaseProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
-  const [specsOpen, setSpecsOpen] = useState(true);
   const [boxOpen, setBoxOpen] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number } | null>(
     null,
@@ -300,6 +300,13 @@ export function ProductShowcase({
                 </div>
               </div>
 
+              {/* Collapsible Features & Specifications */}
+              <ProductFeaturesAccordion
+                features={BETAEVO_PRODUCT.featureSpecs}
+                surface="card"
+                className="mt-6"
+              />
+
               {/* Quantity selector */}
               <div className="mt-6 flex items-center justify-between gap-4">
                 <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A7ABB5]">
@@ -351,40 +358,8 @@ export function ProductShowcase({
                 Use code <span className="font-mono text-[#F5EFE3]">TOP100</span> for ₹400 off (first 100 paid orders).
               </p>
 
-              {/* Expandable Specifications */}
-              <div className="mt-8 border-t border-[#303644]">
-                <button
-                  type="button"
-                  onClick={() => setSpecsOpen((v) => !v)}
-                  aria-expanded={specsOpen}
-                  className="flex w-full items-center justify-between py-4 text-left text-sm font-semibold text-[#F5EFE3]"
-                >
-                  <span>Specifications</span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-[#A7ABB5] transition-transform duration-200 ${
-                      specsOpen ? 'rotate-180 text-[#F27C72]' : ''
-                    }`}
-                  />
-                </button>
-                {specsOpen && (
-                  <dl className="divide-y divide-[#303644]/70 border-t border-[#303644]/70 pb-4">
-                    {BETAEVO_PRODUCT.specs.map((row) => (
-                      <div
-                        key={row.label}
-                        className="flex flex-col justify-between gap-1 py-3 text-xs sm:flex-row sm:items-baseline sm:gap-4"
-                      >
-                        <dt className="text-[#A7ABB5]">{row.label}</dt>
-                        <dd className="font-medium text-[#F5EFE3] sm:text-right">
-                          {row.value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </div>
-
               {/* Expandable Box Contents */}
-              <div className="border-y border-[#303644]">
+              <div className="mt-8 border-y border-[#303644]">
                 <button
                   type="button"
                   onClick={() => setBoxOpen((v) => !v)}
