@@ -7,7 +7,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { TOP100_COUPON } from '../config/commerce';
+import { SUPPORT_EMAIL_PLACEHOLDER, TOP100_COUPON } from '../config/commerce';
 import {
   matchPredefinedFaq,
   QUICK_FAQ_PROMPTS,
@@ -150,6 +150,19 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
           },
         }),
       });
+
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('application/json')) {
+        setMessages([
+          ...nextConversation,
+          {
+            role: 'assistant',
+            text: `For questions beyond instant FAQs, please raise a ticket in Profile → Help & Support or email ${SUPPORT_EMAIL_PLACEHOLDER}. Our support team aims to respond within 24 hours.`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        return;
+      }
 
       const data = (await res.json().catch(() => ({}))) as {
         reply?: string;

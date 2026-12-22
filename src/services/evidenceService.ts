@@ -1,5 +1,11 @@
+import { SUPPORT_EMAIL_PLACEHOLDER } from '../config/commerce';
 import { ExchangeEvidenceFile } from '../types/app';
 import { authService } from './authService';
+
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return ct.toLowerCase().includes('application/json');
+}
 
 export const evidenceService = {
   async uploadEvidenceFile(file: File): Promise<ExchangeEvidenceFile> {
@@ -17,6 +23,12 @@ export const evidenceService = {
       },
       body: file,
     });
+
+    if (!isJsonResponse(res)) {
+      throw new Error(
+        `Direct file uploads require the backend server. Please email supporting photos or videos to ${SUPPORT_EMAIL_PLACEHOLDER}.`,
+      );
+    }
 
     const data = (await res.json().catch(() => ({}))) as Partial<ExchangeEvidenceFile> & {
       error?: string;
@@ -48,9 +60,15 @@ export const evidenceService = {
     const res = await fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) {
-      const errBody = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errBody.error || 'Unable to load evidence file.');
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!res.ok || ct.includes('text/html')) {
+      if (isJsonResponse(res)) {
+        const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errBody.error || 'Unable to load evidence file.');
+      }
+      throw new Error(
+        'Private evidence viewer requires the backend server to be active.',
+      );
     }
     const blob = await res.blob();
     return URL.createObjectURL(blob);
