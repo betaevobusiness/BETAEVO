@@ -376,10 +376,13 @@ async function startServer() {
       'camera=(), microphone=(), geolocation=(), payment=()',
     );
     res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     if (IS_PROD) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000');
       res.setHeader(
-        'Strict-Transport-Security',
-        'max-age=31536000; includeSubDomains',
+        'Content-Security-Policy',
+        "default-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; script-src 'self' https://apis.google.com https://www.gstatic.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com https://firebasestorage.googleapis.com; media-src 'self' blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.google.com https://www.gstatic.com https://apis.google.com; frame-src 'self' https://gen-lang-client-0422521356.firebaseapp.com https://accounts.google.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob:; upgrade-insecure-requests",
       );
     }
     next();
