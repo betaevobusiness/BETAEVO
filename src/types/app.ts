@@ -19,7 +19,7 @@ export type AppView =
 
 export type ProductStatus = 'AVAILABLE' | 'LAUNCHING_SOON';
 export type StudioPhotoKind = 'open-case' | 'closed-case' | 'earbuds-macro';
-export type ProductVariantId = 'white-chrome' | 'black';
+export type ProductVariantId = 'white-chrome' | 'black' | 'champagne-gold';
 export type OrderStatus = (typeof ORDER_STATUS_LIST)[number];
 export type ExchangeStatus = (typeof EXCHANGE_STATUS_LIST)[number];
 export type TicketStatus = (typeof TICKET_STATUS_LIST)[number];

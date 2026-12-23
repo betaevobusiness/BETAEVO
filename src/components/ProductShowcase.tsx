@@ -52,7 +52,7 @@ export function ProductShowcase({
   const [boxOpen, setBoxOpen] = useState(false);
 
   const selectedVariant = getProductVariant(selectedVariantId);
-  const isBlack = selectedVariant.variantId === 'black';
+  const has3DModel = selectedVariant.variantId === 'white-chrome';
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -259,7 +259,7 @@ export function ProductShowcase({
                 </button>
               </div>
 
-              {!isBlack && (
+              {has3DModel && (
                 <button
                   type="button"
                   onClick={onOpen3DViewer}

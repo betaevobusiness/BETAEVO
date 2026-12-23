@@ -136,12 +136,18 @@ function readInitialCart(): CartItem[] {
     return parsed
       .filter((entry) => entry && typeof entry.productId === 'string')
       .map((entry) => {
+        const finishLower =
+          typeof entry.finishLabel === 'string'
+            ? entry.finishLabel.toLowerCase()
+            : '';
         const inferredVariantId: ProductVariantId =
-          entry.variantId === 'black' ||
-          (typeof entry.finishLabel === 'string' &&
-            entry.finishLabel.toLowerCase().includes('black'))
-            ? 'black'
-            : DEFAULT_VARIANT_ID;
+          entry.variantId === 'champagne-gold' ||
+          finishLower.includes('champagne') ||
+          finishLower.includes('gold')
+            ? 'champagne-gold'
+            : entry.variantId === 'black' || finishLower.includes('black')
+              ? 'black'
+              : DEFAULT_VARIANT_ID;
         const variant = getProductVariant(inferredVariantId);
         return {
           productId: entry.productId,
@@ -190,7 +196,11 @@ export default function App() {
         const param = new URLSearchParams(window.location.search)
           .get('colour')
           ?.toLowerCase();
-        if (param === 'black' || param === 'white-chrome') {
+        if (
+          param === 'black' ||
+          param === 'white-chrome' ||
+          param === 'champagne-gold'
+        ) {
           return param;
         }
       } catch {

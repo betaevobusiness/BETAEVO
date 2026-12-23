@@ -10,7 +10,7 @@ interface AboutPageProps {
 const PILLARS = [
   {
     title: 'Design',
-    body: 'Available in White / Chrome and Black with sculpted open-ear C-bridge earbuds.',
+    body: 'Available in White / Chrome, Black, and Champagne Gold with sculpted open-ear C-bridge earbuds.',
   },
   {
     title: 'Clarity',
@@ -36,8 +36,8 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#A7ABB5]">
               BETAEVO is a consumer audio brand built around BETAEVO Buds —
-              compact open-ear hardware available in White / Chrome and Black
-              for clean everyday listening.
+              compact open-ear hardware available in White / Chrome, Black, and
+              Champagne Gold for clean everyday listening.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <MagneticButton

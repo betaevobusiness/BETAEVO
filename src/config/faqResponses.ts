@@ -44,7 +44,7 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
     id: 'product-info',
     category: 'Product Information',
     question: `Tell me about ${FLAGSHIP_NAME}.`,
-    answer: `${FLAGSHIP_NAME} feature an open-ear C-bridge clip-on design with a USB-C charging case. Available in White / Chrome and Black, priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
+    answer: `${FLAGSHIP_NAME} feature an open-ear C-bridge clip-on design with a USB-C charging case. Available in White / Chrome, Black, and Champagne Gold, priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
     phrases: [
       'product information',
       'about the product',

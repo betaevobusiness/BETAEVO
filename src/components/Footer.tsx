@@ -118,7 +118,7 @@ export function Footer({
               />
             </button>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#A7ABB5]">
-              Open-ear wireless audio in White / Chrome and Black.
+              Open-ear wireless audio in White / Chrome, Black, and Champagne Gold.
             </p>
 
             {/* Social Media */}
@@ -349,7 +349,7 @@ export function Footer({
               BETAEVO Buds
             </p>
             <p className="mt-1 text-xs text-[#A7ABB5]">
-              White / Chrome &amp; Black
+              White / Chrome · Black · Champagne Gold
             </p>
             <button
               type="button"

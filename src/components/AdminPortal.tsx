@@ -926,7 +926,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           {FLAGSHIP_NAME}
                         </h3>
                         <p className="text-xs text-[#A7ABB5]">
-                          White / Chrome &amp; Black · Centralized pricing configuration
+                          White / Chrome · Black · Champagne Gold · Centralized pricing configuration
                         </p>
                       </div>
                       <p className="font-display text-3xl font-bold tabular-nums text-[#F5EFE3]">

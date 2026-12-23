@@ -37,6 +37,14 @@ export const BLACK_SPLASH_PHOTO_URL =
 export const BLACK_LIFESTYLE_PHOTO_URL =
   '/assets/aistudio/photo_2026-12-23_10-27-10_da2b08ac.jpg';
 
+/**
+ * Centralized uploaded photograph paths for BETAEVO — Champagne Gold variant.
+ */
+export const CHAMPAGNE_GOLD_STUDIO_PHOTO_URL =
+  '/assets/aistudio/photo_2026-12-23_13-48-07_888fd5a9.jpg';
+export const CHAMPAGNE_GOLD_CASE_PHOTO_URL =
+  '/assets/aistudio/photo_2026-12-23_13-48-02_71f94de2.jpg';
+
 export const DEFAULT_VARIANT_ID: ProductVariantId = 'white-chrome';
 
 export const PRODUCT_VARIANTS: ProductVariant[] = [
@@ -121,6 +129,36 @@ export const PRODUCT_VARIANTS: ProductVariant[] = [
       },
     ],
   },
+  {
+    variantId: 'champagne-gold',
+    colourName: 'Champagne Gold',
+    finishLabel: 'Champagne Gold',
+    sku: `${FLAGSHIP_SKU}-CG`,
+    swatchColors: ['#C9B6A6', '#E5B499'],
+    thumbnailSrc: CHAMPAGNE_GOLD_STUDIO_PHOTO_URL,
+    heroImageSrc: CHAMPAGNE_GOLD_STUDIO_PHOTO_URL,
+    availabilityLabel: 'In stock',
+    tagline:
+      'Brushed champagne lid, warm rose-gold metallic chassis, and open-ear C-bridge earbuds.',
+    caseFinishSpec: 'Brushed champagne lid · Mirror rose-gold lower body',
+    inTheBoxFinishLine: 'Champagne Gold charging case',
+    media: [
+      {
+        id: 'cg-studio',
+        label: 'Studio view',
+        alt: 'BETAEVO Buds in Champagne Gold showing the brushed champagne and mirror rose-gold charging case with both curved C-bridge earbuds on marble',
+        kind: 'open-case',
+        src: CHAMPAGNE_GOLD_STUDIO_PHOTO_URL,
+      },
+      {
+        id: 'cg-case',
+        label: 'Charging case',
+        alt: 'BETAEVO Buds in Champagne Gold closed charging case showing the brushed metallic lid with BE monogram and glossy dark accent band',
+        kind: 'closed-case',
+        src: CHAMPAGNE_GOLD_CASE_PHOTO_URL,
+      },
+    ],
+  },
 ];
 
 export function getProductVariant(variantId?: string | null): ProductVariant {
@@ -134,6 +172,7 @@ export function getOrderItemColour(item?: OrderItemSnapshot | null): string {
   if (!item) return PRODUCT_VARIANTS[0].colourName;
   if (item.colourName && item.colourName.trim()) return item.colourName;
   if (item.variantId === 'black') return 'Black';
+  if (item.variantId === 'champagne-gold') return 'Champagne Gold';
   if (item.variantId === 'white-chrome') return 'White / Chrome';
   if (item.finishLabel && item.finishLabel.trim()) return item.finishLabel;
   return PRODUCT_VARIANTS[0].colourName;
@@ -160,11 +199,14 @@ export function getDisplayProductName(rawName?: string | null): string {
 
 export function getOrderItemImage(item?: OrderItemSnapshot | null): string | null {
   if (item?.imageSrc) return item.imageSrc;
+  const finishLower = item?.finishLabel?.toLowerCase() || '';
   const variant = getProductVariant(
     item?.variantId ||
-      (item?.finishLabel?.toLowerCase().includes('black')
-        ? 'black'
-        : 'white-chrome'),
+      (finishLower.includes('champagne') || finishLower.includes('gold')
+        ? 'champagne-gold'
+        : finishLower.includes('black')
+          ? 'black'
+          : 'white-chrome'),
   );
   return variant.thumbnailSrc || OPEN_CASE_PHOTO_URL;
 }
@@ -208,7 +250,7 @@ export const BETAEVO_PRODUCT: BetaevoProduct = {
     },
     {
       label: 'Available colours',
-      value: 'White / Chrome · Black',
+      value: 'White / Chrome · Black · Champagne Gold',
     },
     {
       label: 'Charging port',
@@ -313,7 +355,7 @@ export const PRODUCT_CATALOG: CatalogItem[] = [
     id: BETAEVO_PRODUCT.id,
     sku: BETAEVO_PRODUCT.sku,
     name: BETAEVO_PRODUCT.name,
-    subtitle: 'White / Chrome & Black · Open-Ear C-Bridge',
+    subtitle: 'White / Chrome, Black & Champagne Gold · Open-Ear C-Bridge',
     status: 'AVAILABLE',
     badgeLabel: '',
     priceLabel: formatInr(FLAGSHIP_PRICE_INR),

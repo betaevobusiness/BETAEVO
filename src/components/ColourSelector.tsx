@@ -35,7 +35,7 @@ export function ColourSelector({
       <div
         role="radiogroup"
         aria-label="Select colour"
-        className="mt-3 grid grid-cols-2 gap-3"
+        className="mt-3 grid grid-cols-1 gap-2.5"
       >
         {variants.map((variant) => {
           const isSelected = variant.variantId === selectedVariantId;
@@ -53,25 +53,25 @@ export function ColourSelector({
               role="radio"
               aria-checked={isSelected}
               onClick={() => onSelect(variant.variantId)}
-              className={`group flex min-w-0 items-center gap-3 rounded-xl border p-2.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F27C72] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10182A] ${
+              className={`group flex min-w-0 items-center gap-3 rounded-xl border p-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F27C72] focus-visible:ring-offset-2 focus-visible:ring-offset-[#10182A] ${
                 isSelected
                   ? 'border-[#F27C72] bg-[#F27C72]/[0.08] shadow-[0_0_0_1px_rgba(242,124,114,0.28)]'
                   : `${inactiveBg} border-[#303644] hover:border-[#F5EFE3]/45`
               }`}
             >
-              <div className="h-11 w-12 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#080B12]">
+              <div className="h-10 w-11 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#080B12]">
                 <ProductPhoto
                   src={variant.thumbnailSrc}
                   kind={variant.media[0]?.kind || 'open-case'}
                   alt={`${variant.colourName} thumbnail`}
-                  width={96}
-                  height={88}
+                  width={88}
+                  height={80}
                   imgClassName="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <span
                     className="h-3 w-3 shrink-0 rounded-full border border-[#F5EFE3]/25"
                     style={swatchStyle}
@@ -89,7 +89,7 @@ export function ColourSelector({
 
               {isSelected && (
                 <span
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F27C72] text-[#080B12]"
+                  className="mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F27C72] text-[#080B12]"
                   aria-hidden="true"
                 >
                   <Check className="h-3 w-3" strokeWidth={2.75} />

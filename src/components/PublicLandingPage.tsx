@@ -39,7 +39,7 @@ export function PublicLandingPage({
 
   const selectedVariant = getProductVariant(selectedVariantId);
   const variantMedia = selectedVariant.media;
-  const isBlack = selectedVariant.variantId === 'black';
+  const has3DModel = selectedVariant.variantId === 'white-chrome';
 
   // Reset gallery index cleanly whenever the customer switches colour
   useEffect(() => {
@@ -133,17 +133,17 @@ export function PublicLandingPage({
             <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/60 bg-[#080B12]">
               <ProductPhoto
                 key={
-                  isBlack ? selectedVariant.heroImageSrc : OPEN_CASE_PHOTO_URL
+                  has3DModel ? OPEN_CASE_PHOTO_URL : selectedVariant.heroImageSrc
                 }
                 src={
-                  isBlack ? selectedVariant.heroImageSrc : OPEN_CASE_PHOTO_URL
+                  has3DModel ? OPEN_CASE_PHOTO_URL : selectedVariant.heroImageSrc
                 }
-                kind={isBlack ? 'closed-case' : 'open-case'}
-                alt={
-                  isBlack
-                    ? 'BETAEVO Buds in Black'
-                    : 'BETAEVO Buds in White / Chrome'
+                kind={
+                  selectedVariant.variantId === 'black'
+                    ? 'closed-case'
+                    : 'open-case'
                 }
+                alt={`BETAEVO Buds in ${selectedVariant.colourName}`}
                 priority
                 imgClassName="h-full w-full object-cover"
               />
@@ -151,11 +151,7 @@ export function PublicLandingPage({
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/55 via-transparent to-transparent"
                 aria-hidden="true"
               />
-              {isBlack ? (
-                <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
-                  Black Edition
-                </span>
-              ) : (
+              {has3DModel ? (
                 <button
                   type="button"
                   onClick={onOpen3DViewer}
@@ -164,6 +160,10 @@ export function PublicLandingPage({
                   <Box className="h-3.5 w-3.5" strokeWidth={2} />
                   <span>EXPLORE 3D MODEL</span>
                 </button>
+              ) : (
+                <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
+                  {selectedVariant.colourName} Edition
+                </span>
               )}
             </div>
           </div>
@@ -314,7 +314,7 @@ export function PublicLandingPage({
                 </button>
               </div>
 
-              {!isBlack && (
+              {has3DModel && (
                 <button
                   type="button"
                   onClick={onOpen3DViewer}

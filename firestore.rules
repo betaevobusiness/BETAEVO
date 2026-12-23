@@ -103,7 +103,7 @@ service cloud.firestore {
         && item.keys().hasAll(['productId', 'sku', 'name', 'finishLabel', 'quantity', 'unitPriceInr'])
         && item.keys().hasOnly(['productId', 'variantId', 'colourName', 'sku', 'name', 'finishLabel', 'quantity', 'unitPriceInr', 'imageSrc'])
         && item.productId is string && item.productId.size() >= 1 && item.productId.size() <= 120
-        && (!('variantId' in item) || item.variantId in ['white-chrome', 'black'])
+        && (!('variantId' in item) || item.variantId in ['white-chrome', 'black', 'champagne-gold'])
         && (!('colourName' in item) || (item.colourName is string && item.colourName.size() >= 1 && item.colourName.size() <= 60))
         && item.sku is string && item.sku.size() >= 1 && item.sku.size() <= 60
         && item.name is string && item.name.size() >= 1 && item.name.size() <= 160
@@ -126,6 +126,18 @@ service cloud.firestore {
           && ('variantId' in items[1])
           && items[0].variantId != items[1].variantId
           && subtotalInr == (items[0].quantity + items[1].quantity) * 1499)
+        ||
+        (items.size() == 3
+          && isValidOrderLineItem(items[0])
+          && isValidOrderLineItem(items[1])
+          && isValidOrderLineItem(items[2])
+          && ('variantId' in items[0])
+          && ('variantId' in items[1])
+          && ('variantId' in items[2])
+          && items[0].variantId != items[1].variantId
+          && items[0].variantId != items[2].variantId
+          && items[1].variantId != items[2].variantId
+          && subtotalInr == (items[0].quantity + items[1].quantity + items[2].quantity) * 1499)
       );
     }
 

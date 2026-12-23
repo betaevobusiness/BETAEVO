@@ -19,7 +19,7 @@ export function HeroSection({
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
   const selectedVariant = getProductVariant(selectedVariantId);
-  const isBlack = selectedVariant.variantId === 'black';
+  const has3DModel = selectedVariant.variantId === 'white-chrome';
 
   useEffect(() => {
     const prefersReduced =
@@ -114,14 +114,18 @@ export function HeroSection({
         >
           <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/60 bg-[#080B12]">
             <ProductPhoto
-              key={isBlack ? selectedVariant.heroImageSrc : OPEN_CASE_PHOTO_URL}
-              src={isBlack ? selectedVariant.heroImageSrc : OPEN_CASE_PHOTO_URL}
-              kind={isBlack ? 'closed-case' : 'open-case'}
-              alt={
-                isBlack
-                  ? 'BETAEVO Buds in Black'
-                  : 'BETAEVO Buds in White / Chrome'
+              key={
+                has3DModel ? OPEN_CASE_PHOTO_URL : selectedVariant.heroImageSrc
               }
+              src={
+                has3DModel ? OPEN_CASE_PHOTO_URL : selectedVariant.heroImageSrc
+              }
+              kind={
+                selectedVariant.variantId === 'black'
+                  ? 'closed-case'
+                  : 'open-case'
+              }
+              alt={`BETAEVO Buds in ${selectedVariant.colourName}`}
               priority
               imgClassName="h-full w-full object-cover"
             />
@@ -129,11 +133,7 @@ export function HeroSection({
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/55 via-transparent to-transparent"
               aria-hidden="true"
             />
-            {isBlack ? (
-              <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
-                Black Edition
-              </span>
-            ) : (
+            {has3DModel ? (
               <button
                 type="button"
                 onClick={onOpen3DViewer}
@@ -142,6 +142,10 @@ export function HeroSection({
                 <Box className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>EXPLORE 3D MODEL</span>
               </button>
+            ) : (
+              <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
+                {selectedVariant.colourName} Edition
+              </span>
             )}
           </div>
         </div>
