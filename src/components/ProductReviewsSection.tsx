@@ -319,7 +319,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                 No reviews yet
               </p>
               <p className="mt-1.5 text-sm text-[#A7ABB5]">
-                Verified customer reviews will appear here once buyers share their experience with BETAEVO Wireless Earbuds.
+                Verified customer reviews will appear here once buyers share their experience with BETAEVO Buds.
               </p>
             </div>
           ) : (

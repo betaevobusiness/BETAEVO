@@ -323,7 +323,7 @@ export function Header({
 
           <div className="mt-8 flex items-center justify-between text-xs text-[#A7ABB5]">
             <span>BETAEVO Audio</span>
-            <span className="font-mono tabular-nums">BE-001</span>
+            <span className="text-[#F5EFE3]/80">BETAEVO Buds</span>
           </div>
         </div>
       )}

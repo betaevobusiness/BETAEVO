@@ -36,11 +36,15 @@ export const POLICY_DOCS: Record<PolicyDoc['id'], PolicyDoc> = {
     sections: [
       {
         heading: 'Pre-Launch Preview Status',
-        body: 'All product previews displayed on BETAEVO represent hardware design references for BE-001. Final pricing, technical specifications, and retail availability will be confirmed at launch.',
+        body: 'All product previews displayed on BETAEVO represent hardware design references for BETAEVO Buds. Final pricing, technical specifications, and retail availability will be confirmed at launch.',
       },
       {
         heading: 'Orders & Pricing',
         body: 'Placing an item in the local shopping bag does not constitute a purchase order, reservation, or price commitment. Payments remain inactive until official gateway activation.',
+      },
+      {
+        heading: '15-Day Exchange Policy — Terms & Conditions',
+        body: 'BETAEVO offers a 15-day exchange window from the product delivery date (not a general return policy). Damaged, defective, or dysfunctional products require relevant photographs and video evidence submitted through My Orders. Use the button below to read all eligibility conditions.',
       },
       {
         heading: 'Intellectual Property',
@@ -59,7 +63,7 @@ export const POLICY_DOCS: Record<PolicyDoc['id'], PolicyDoc> = {
       },
       {
         heading: 'Launch Policy',
-        body: 'Exact cancellation windows, inspection requirements, and refund processing timelines will be published here prior to opening orders for BE-001.',
+        body: 'Exact cancellation windows, inspection requirements, and refund processing timelines will be published here prior to opening orders for BETAEVO Buds.',
       },
     ],
   },

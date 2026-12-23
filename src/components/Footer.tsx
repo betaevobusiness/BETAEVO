@@ -121,7 +121,7 @@ export function Footer({
               />
             </button>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#A7ABB5]">
-              Wireless audio in pearl white and mirror chrome.
+              Open-ear wireless audio in White / Chrome and Black.
             </p>
 
             {/* Social Media */}
@@ -292,9 +292,9 @@ export function Footer({
                   <button
                     type="button"
                     onClick={onOpenExchangePolicy}
-                    className="text-left font-medium text-[#F27C72] transition-opacity hover:opacity-80"
+                    className="text-left transition-colors hover:text-[#F5EFE3]"
                   >
-                    15-Day Exchange Policy
+                    15-Day Exchange Policy — Terms &amp; Conditions
                   </button>
                 </li>
               )}
@@ -349,10 +349,10 @@ export function Footer({
               Flagship Model
             </h3>
             <p className="mt-4 text-sm font-medium text-[#F5EFE3]">
-              BETAEVO Wireless Earbuds
+              BETAEVO Buds
             </p>
-            <p className="mt-1 font-mono text-xs text-[#A7ABB5] tabular-nums">
-              BE-001 · Pre-launch preview
+            <p className="mt-1 text-xs text-[#A7ABB5]">
+              White / Chrome &amp; Black
             </p>
             <button
               type="button"
@@ -367,7 +367,7 @@ export function Footer({
         {/* Bottom copyright */}
         <div className="flex flex-col items-start justify-between gap-3 pt-8 text-xs text-[#A7ABB5] sm:flex-row sm:items-center">
           <p>© 2026 BETAEVO. All rights reserved.</p>
-          <p className="font-mono text-[11px] tabular-nums">BE-001</p>
+          <p className="text-[11px]">BETAEVO Buds</p>
         </div>
       </div>
     </footer>

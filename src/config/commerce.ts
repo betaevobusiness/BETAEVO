@@ -1,6 +1,6 @@
 export const FLAGSHIP_PRODUCT_ID = 'betaevo-wireless-earbuds';
 export const FLAGSHIP_SKU = 'BE-001';
-export const FLAGSHIP_NAME = 'BETAEVO Wireless Earbuds';
+export const FLAGSHIP_NAME = 'BETAEVO Buds';
 export const FLAGSHIP_PRICE_INR = 1499;
 export const CURRENCY_CODE = 'INR';
 
@@ -127,17 +127,17 @@ export const EXCHANGE_POLICY_TERMS: string[] = [
 export const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: 'What is the product price?',
-    answer: `The current BETAEVO earbuds are priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
+    answer: `BETAEVO Buds are priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
   },
   {
     question: 'What is the exchange policy?',
     answer:
-      'BETAEVO offers a 15-day exchange window from the date of delivery, subject to our exchange terms and conditions. Please visit My Orders to submit an exchange request.',
+      'BETAEVO offers a 15-day exchange window from the date of delivery, subject to our 15-Day Exchange Policy — Terms & Conditions. Please visit My Orders to submit an exchange request.',
   },
   {
-    question: 'What is the TOP100 coupon?',
+    question: 'Do you accept coupon codes?',
     answer:
-      'Use TOP100 at checkout to receive ₹400 off, while the offer remains available. The coupon is limited to 100 successful orders.',
+      'Yes. If you have an eligible coupon code, enter it in the coupon field during checkout and click APPLY.',
   },
   {
     question: 'How can I track my order?',
@@ -160,11 +160,11 @@ You are the official BETAEVO Customer Support Assistant.
 Answer clearly, concisely, and strictly from the approved knowledge below:
 
 - Brand: BETAEVO (wireless audio brand).
-- Product: BETAEVO Wireless Earbuds (SKU: BE-001). Open-ear C-bridge clip-on earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome (SKU: BE-001-WC) and Black (SKU: BE-001-BK).
+- Product: BETAEVO Buds. Open-ear C-bridge clip-on wireless earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome and Black.
 - Price: ₹1,499 (INR). Do not invent other prices or unconfirmed technical specs.
-- Coupon TOP100: Gives ₹400 off BE-001 (₹1,499 - ₹400 = ₹1,099 subtotal before any shipping/taxes). Limited to the first 100 successfully paid and confirmed orders, one eligible use per customer. Unpaid or failed attempts do NOT consume the limit.
+- Coupons: Customers can enter an eligible coupon code at checkout and click APPLY. Never proactively advertise, hint at, or volunteer coupon codes or discount amounts unless the customer explicitly asks about a specific coupon code (for TOP100, if explicitly asked, confirm it gives ₹400 off on the first 100 successfully paid and confirmed orders, one eligible use per customer; unpaid or failed attempts do NOT consume the limit).
 - Payment Gateway: Checkout is prepared for Razorpay. Live payment processing activates once Razorpay credentials are connected. Never claim a payment has succeeded unless confirmed in the user's real order record.
-- 15-Day Exchange Policy: BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Damaged, defective, or dysfunctional items require clear photos and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
+- 15-Day Exchange Policy: If a customer asks about exchanges or returns, explain that BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Full terms are under 15-Day Exchange Policy — Terms & Conditions. Damaged, defective, or dysfunctional items require clear photos and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
 - Order Tracking: Profile → My Orders. Never fabricate tracking numbers, couriers, or delivery dates.
 - Support Contact: ${SUPPORT_EMAIL_PLACEHOLDER}. ${SUPPORT_RESPONSE_SLA}
 - Navigation: Home, Products, About Us, Contact Us, Login / Sign Up, My Account (My Profile, My Orders, My Addresses, Exchange History, Help & Support, Reviews & Feedback), Checkout.

@@ -1,24 +1,20 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { ArrowDown, ArrowRight, Box } from 'lucide-react';
 import { getProductVariant, OPEN_CASE_PHOTO_URL } from '../data/product';
 import { AppView, ProductVariantId } from '../types/app';
 import { LineReveal, MagneticButton } from './MotionPrimitives';
 import { ProductPhoto } from './ProductPhoto';
 
-const Betaevo3DViewer = lazy(() =>
-  import('./Betaevo3DViewer').then((m) => ({ default: m.Betaevo3DViewer })),
-);
-
 interface HeroSectionProps {
-  ready: boolean;
   selectedVariantId: ProductVariantId;
   onNavigate: (view: AppView) => void;
+  onOpen3DViewer: () => void;
 }
 
 export function HeroSection({
-  ready,
   selectedVariantId,
   onNavigate,
+  onOpen3DViewer,
 }: HeroSectionProps) {
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
@@ -81,7 +77,7 @@ export function HeroSection({
           className="relative z-10 flex flex-col items-start lg:col-span-5"
         >
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#F27C72]">
-            BETAEVO · {selectedVariant.sku}
+            BETAEVO Buds
           </p>
 
           <h1 className="font-display font-display-tracking mt-5 text-[clamp(2.9rem,6vw,5.15rem)] font-extrabold leading-[0.98] text-[#F5EFE3]">
@@ -98,7 +94,7 @@ export function HeroSection({
               onClick={handleExploreScroll}
               className="inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#F27C72] px-7 text-sm font-semibold text-[#080B12] hover:bg-[#E56A60]"
             >
-              Shop BE-001
+              Shop BETAEVO Buds
             </MagneticButton>
 
             <button
@@ -116,41 +112,38 @@ export function HeroSection({
           ref={heroStageRef}
           className="relative h-[48vh] max-h-[740px] w-full sm:h-[56vh] lg:col-span-7 lg:h-[76vh]"
         >
-          {isBlack ? (
-            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/60 bg-[#080B12]">
-              <ProductPhoto
-                key={selectedVariant.heroImageSrc}
-                src={selectedVariant.heroImageSrc}
-                kind="closed-case"
-                alt="BETAEVO Wireless Earbuds in Black"
-                priority
-                imgClassName="h-full w-full object-cover"
-              />
-              <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/55 via-transparent to-transparent"
-                aria-hidden="true"
-              />
+          <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/60 bg-[#080B12]">
+            <ProductPhoto
+              key={isBlack ? selectedVariant.heroImageSrc : OPEN_CASE_PHOTO_URL}
+              src={isBlack ? selectedVariant.heroImageSrc : OPEN_CASE_PHOTO_URL}
+              kind={isBlack ? 'closed-case' : 'open-case'}
+              alt={
+                isBlack
+                  ? 'BETAEVO Buds in Black'
+                  : 'BETAEVO Buds in White / Chrome'
+              }
+              priority
+              imgClassName="h-full w-full object-cover"
+            />
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/55 via-transparent to-transparent"
+              aria-hidden="true"
+            />
+            {isBlack ? (
               <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
                 Black Edition
               </span>
-            </div>
-          ) : (
-            <Suspense
-              fallback={
-                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/50 bg-[#080B12]">
-                  <ProductPhoto
-                    src={OPEN_CASE_PHOTO_URL}
-                    kind="open-case"
-                    alt="BETAEVO Wireless Earbuds in White / Chrome"
-                    priority
-                    imgClassName="h-full w-full object-cover"
-                  />
-                </div>
-              }
-            >
-              <Betaevo3DViewer playIntro={ready} />
-            </Suspense>
-          )}
+            ) : (
+              <button
+                type="button"
+                onClick={onOpen3DViewer}
+                className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-xl border border-[#F5EFE3]/30 bg-[#080B12]/85 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F5EFE3] backdrop-blur-sm transition-colors hover:border-[#F27C72] hover:text-[#F27C72]"
+              >
+                <Box className="h-3.5 w-3.5" strokeWidth={2} />
+                <span>EXPLORE 3D MODEL</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

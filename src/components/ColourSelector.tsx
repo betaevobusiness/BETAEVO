@@ -85,9 +85,6 @@ export function ColourSelector({
                     {variant.colourName}
                   </span>
                 </div>
-                <span className="mt-0.5 block truncate font-mono text-[10px] text-[#A7ABB5]">
-                  {variant.sku}
-                </span>
               </div>
 
               {isSelected && (

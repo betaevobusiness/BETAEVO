@@ -1,22 +1,20 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Box,
   ChevronDown,
   Minus,
   Plus,
   ShoppingBag,
-  Tag,
 } from 'lucide-react';
-import { formatInr, TOP100_COUPON } from '../config/commerce';
+import { formatInr } from '../config/commerce';
 import {
   BETAEVO_PRODUCT,
   getProductVariant,
   PRODUCT_VARIANTS,
 } from '../data/product';
-import { commerceService } from '../services/commerceService';
 import { AppView, ProductVariantId, UserProfile } from '../types/app';
 import { ColourSelector } from './ColourSelector';
-import { ExchangeNotice } from './ExchangeNotice';
 import { MagneticButton } from './MotionPrimitives';
 import { ProductFeaturesAccordion } from './ProductFeaturesAccordion';
 import { ProductPhoto } from './ProductPhoto';
@@ -35,7 +33,7 @@ interface ProductShowcaseProps {
   onAddToCart: (qty: number, variantId: ProductVariantId) => void;
   onBuyNow: (qty: number, variantId: ProductVariantId) => void;
   onNavigate: (view: AppView) => void;
-  onOpenExchangePolicy?: () => void;
+  onOpen3DViewer: () => void;
 }
 
 export function ProductShowcase({
@@ -46,13 +44,14 @@ export function ProductShowcase({
   onAddToCart,
   onBuyNow,
   onNavigate,
-  onOpenExchangePolicy,
+  onOpen3DViewer,
 }: ProductShowcaseProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [boxOpen, setBoxOpen] = useState(false);
 
   const selectedVariant = getProductVariant(selectedVariantId);
+  const isBlack = selectedVariant.variantId === 'black';
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -60,47 +59,6 @@ export function ProductShowcase({
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number } | null>(
     null,
   );
-  const [showCouponCheck, setShowCouponCheck] = useState(false);
-  const [couponInput, setCouponInput] = useState('');
-  const [couponFeedback, setCouponFeedback] = useState<string | null>(null);
-  const [checkingCoupon, setCheckingCoupon] = useState(false);
-
-  const handleCheckCoupon = async () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    setCheckingCoupon(true);
-    try {
-      if (code !== TOP100_COUPON.code) {
-        setCouponFeedback(`"${code}" is not a valid promo code.`);
-        return;
-      }
-      const status = await commerceService.getTop100CouponStatus();
-      const remaining = Math.max(
-        0,
-        status.maxSuccessfulOrders - status.successfulRedemptions,
-      );
-      if (remaining === 0) {
-        setCouponFeedback('TOP100 has reached its 100 paid-order limit.');
-        return;
-      }
-      if (currentUser) {
-        const used = await commerceService.hasUserRedeemedTop100(currentUser.id);
-        if (used) {
-          setCouponFeedback(
-            'Your account has already redeemed TOP100 on a previous paid order.',
-          );
-          return;
-        }
-      }
-      setCouponFeedback(
-        `TOP100 is eligible! Save ${formatInr(TOP100_COUPON.discountInr)} at checkout (${formatInr(BETAEVO_PRODUCT.unitPrice - TOP100_COUPON.discountInr)} subtotal). ${remaining} of ${status.maxSuccessfulOrders} paid-order slots remaining.`,
-      );
-    } catch {
-      setCouponFeedback('Unable to check coupon availability right now.');
-    } finally {
-      setCheckingCoupon(false);
-    }
-  };
 
   const media = selectedVariant.media;
   const activeMedia = media[selectedIndex] ?? media[0];
@@ -210,8 +168,8 @@ export function ProductShowcase({
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#F27C72]">
                   {BETAEVO_PRODUCT.category}
                 </p>
-                <span className="font-mono text-xs text-[#A7ABB5] tabular-nums">
-                  {selectedVariant.sku}
+                <span className="text-xs text-[#A7ABB5]">
+                  {selectedVariant.availabilityLabel}
                 </span>
               </div>
 
@@ -223,8 +181,8 @@ export function ProductShowcase({
                 {selectedVariant.tagline}
               </p>
 
-              {/* Price, Availability & 15-Day Exchange */}
-              <div className="mt-7 border-y border-[#303644] py-5">
+              {/* Price */}
+              <div className="mt-6 border-y border-[#303644] py-5">
                 <div className="flex items-baseline justify-between gap-4">
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A7ABB5]">
                     Price
@@ -233,56 +191,6 @@ export function ProductShowcase({
                     {formatInr(BETAEVO_PRODUCT.unitPrice)}
                   </span>
                 </div>
-                <div className="mt-2.5 flex items-baseline justify-between gap-4 text-xs text-[#A7ABB5]">
-                  <span>Status</span>
-                  <span className="text-[#F5EFE3]">
-                    {selectedVariant.availabilityLabel}
-                  </span>
-                </div>
-                <ExchangeNotice
-                  onClick={onOpenExchangePolicy}
-                  surface="card"
-                  compact
-                  className="mt-3.5"
-                />
-
-                {/* Coupon Checker */}
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowCouponCheck((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A7ABB5] transition hover:text-[#F5EFE3]"
-                  >
-                    <Tag className="h-3.5 w-3.5 text-[#F27C72]" />
-                    Have a coupon code?
-                  </button>
-                  {showCouponCheck && (
-                    <div className="mt-2.5 space-y-2">
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={couponInput}
-                          onChange={(e) => setCouponInput(e.target.value)}
-                          placeholder="Enter code (e.g. TOP100)"
-                          className="flex-1 rounded-lg border border-[#303644] bg-[#080B12] px-3 py-2 text-xs uppercase text-[#F5EFE3] placeholder:normal-case placeholder:text-[#A7ABB5]/55 focus:border-[#F27C72] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void handleCheckCoupon()}
-                          disabled={checkingCoupon}
-                          className="rounded-lg border border-[#F27C72]/50 bg-[#F27C72]/10 px-3.5 py-2 text-xs font-semibold text-[#F27C72] hover:bg-[#F27C72]/20 disabled:opacity-50"
-                        >
-                          {checkingCoupon ? 'Checking…' : 'Check'}
-                        </button>
-                      </div>
-                      {couponFeedback && (
-                        <p className="text-[11px] leading-relaxed text-[#A7ABB5]">
-                          {couponFeedback}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
               </div>
 
               {/* Colour selection */}
@@ -290,13 +198,6 @@ export function ProductShowcase({
                 variants={PRODUCT_VARIANTS}
                 selectedVariantId={selectedVariantId}
                 onSelect={onSelectVariant}
-                surface="card"
-                className="mt-6"
-              />
-
-              {/* Collapsible Features & Specifications */}
-              <ProductFeaturesAccordion
-                features={BETAEVO_PRODUCT.featureSpecs}
                 surface="card"
                 className="mt-6"
               />
@@ -330,7 +231,7 @@ export function ProductShowcase({
               </div>
 
               {/* Actions */}
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <MagneticButton
                   type="button"
                   onClick={() => onBuyNow(quantity, selectedVariantId)}
@@ -348,12 +249,26 @@ export function ProductShowcase({
                 </button>
               </div>
 
-              <p className="mt-4 text-xs leading-relaxed text-[#A7ABB5]">
-                Use code <span className="font-mono text-[#F5EFE3]">TOP100</span> for ₹400 off (first 100 paid orders).
-              </p>
+              {!isBlack && (
+                <button
+                  type="button"
+                  onClick={onOpen3DViewer}
+                  className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#303644] bg-[#080B12] px-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#F5EFE3] transition-colors hover:border-[#F27C72] hover:text-[#F27C72]"
+                >
+                  <Box className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  <span>EXPLORE 3D MODEL</span>
+                </button>
+              )}
+
+              {/* Collapsible Features & Specifications */}
+              <ProductFeaturesAccordion
+                features={BETAEVO_PRODUCT.featureSpecs}
+                surface="card"
+                className="mt-6"
+              />
 
               {/* Expandable Box Contents */}
-              <div className="mt-8 border-y border-[#303644]">
+              <div className="mt-6 border-y border-[#303644]">
                 <button
                   type="button"
                   onClick={() => setBoxOpen((v) => !v)}
@@ -370,7 +285,7 @@ export function ProductShowcase({
                 {boxOpen && (
                   <ul className="space-y-2 border-t border-[#303644]/70 pb-5 pt-4 text-xs text-[#A7ABB5]">
                     {[
-                      'BETAEVO Wireless Earbuds (Left & Right)',
+                      'BETAEVO Buds (Left & Right)',
                       selectedVariant.inTheBoxFinishLine,
                     ].map((line) => (
                       <li key={line} className="flex items-start gap-2.5">

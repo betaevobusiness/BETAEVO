@@ -3,6 +3,7 @@ import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { formatInr } from '../config/commerce';
 import {
   getCartItemKey,
+  getDisplayProductName,
   getProductVariant,
   PRODUCT_VARIANTS,
 } from '../data/product';
@@ -103,7 +104,7 @@ export function CartDrawer({
                 Your bag is empty
               </p>
               <p className="mt-2 max-w-xs text-xs leading-relaxed text-[#A7ABB5]">
-                Add BETAEVO Wireless Earbuds to get started.
+                Add BETAEVO Buds to get started.
               </p>
               <button
                 type="button"
@@ -113,7 +114,7 @@ export function CartDrawer({
                 }}
                 className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-[#F27C72] px-6 text-xs font-semibold text-[#080B12] transition-colors hover:bg-[#E56A60]"
               >
-                Explore BE-001
+                Explore BETAEVO Buds
               </button>
             </div>
           ) : (
@@ -121,13 +122,14 @@ export function CartDrawer({
               {items.map((item) => {
                 const itemKey = getCartItemKey(item);
                 const variant = getProductVariant(item.variantId);
+                const displayName = getDisplayProductName(item.name);
                 return (
                   <li key={itemKey} className="flex gap-4 py-5 first:pt-0">
                     <div className="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-[#303644] bg-[#151C2B]">
                       <ProductPhoto
                         src={item.imageSrc || variant.thumbnailSrc}
                         kind={item.imageKind}
-                        alt={`${item.name} — ${item.colourName || variant.colourName}`}
+                        alt={`${displayName} — ${item.colourName || variant.colourName}`}
                         imgClassName="h-full w-full object-cover"
                       />
                     </div>
@@ -136,14 +138,14 @@ export function CartDrawer({
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="font-display text-sm font-bold text-[#F5EFE3]">
-                            {item.name}
+                            {displayName}
                           </h3>
                           <button
                             type="button"
                             onClick={() =>
                               onRemoveItem(item.productId, item.variantId)
                             }
-                            aria-label={`Remove ${item.name} (${item.colourName || variant.colourName})`}
+                            aria-label={`Remove ${displayName} (${item.colourName || variant.colourName})`}
                             className="text-[#A7ABB5] transition-colors hover:text-[#F27C72]"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -209,7 +211,7 @@ export function CartDrawer({
                                 Math.max(1, item.quantity - 1),
                               )
                             }
-                            aria-label={`Decrease quantity for ${item.name} (${item.colourName || variant.colourName})`}
+                            aria-label={`Decrease quantity for ${displayName} (${item.colourName || variant.colourName})`}
                             className="flex h-8 w-8 items-center justify-center text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
                           >
                             <Minus className="h-3 w-3" />
@@ -226,15 +228,12 @@ export function CartDrawer({
                                 Math.min(10, item.quantity + 1),
                               )
                             }
-                            aria-label={`Increase quantity for ${item.name} (${item.colourName || variant.colourName})`}
+                            aria-label={`Increase quantity for ${displayName} (${item.colourName || variant.colourName})`}
                             className="flex h-8 w-8 items-center justify-center text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
                         </div>
-                        <span className="font-mono text-[10px] text-[#A7ABB5]">
-                          {item.sku}
-                        </span>
                       </div>
                     </div>
                   </li>
@@ -256,7 +255,7 @@ export function CartDrawer({
               </span>
             </div>
             <p className="mt-2 text-xs text-[#A7ABB5]">
-              Apply <span className="font-mono text-[#F5EFE3]">TOP100</span> at checkout for ₹400 off (first 100 paid orders).
+              Coupon codes can be applied at checkout.
             </p>
             <button
               type="button"

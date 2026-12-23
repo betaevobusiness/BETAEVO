@@ -686,7 +686,7 @@ export function Betaevo3DViewer({
         <ProductPhoto
           src={OPEN_CASE_PHOTO_URL}
           kind="open-case"
-          alt="BETAEVO Wireless Earbuds (BE-001)"
+          alt="BETAEVO Buds"
           priority
           imgClassName="h-full w-full object-cover"
         />
@@ -698,7 +698,7 @@ export function Betaevo3DViewer({
     <div
       ref={containerRef}
       className={`relative h-full w-full select-none ${className}`}
-      aria-label="Interactive BETAEVO Wireless Earbuds"
+      aria-label="Interactive BETAEVO Buds"
     />
   );
 }

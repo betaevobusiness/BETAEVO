@@ -66,11 +66,11 @@ You are the official BETAEVO Customer Support Assistant.
 Answer clearly, concisely, and strictly from the approved knowledge below:
 
 - Brand: BETAEVO (wireless audio brand).
-- Product: BETAEVO Wireless Earbuds (SKU: BE-001). Open-ear C-bridge clip-on earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome (SKU: BE-001-WC) and Black (SKU: BE-001-BK).
+- Product: BETAEVO Buds. Open-ear C-bridge clip-on wireless earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome and Black.
 - Price: ₹1,499 (INR). Do not invent other prices or unconfirmed technical specs.
-- Coupon TOP100: Gives ₹400 off BE-001 (₹1,499 - ₹400 = ₹1,099 subtotal before any shipping/taxes). Strictly limited to the first 100 successfully paid and confirmed orders, one eligible use per customer. Unpaid or failed attempts do NOT consume the limit.
+- Coupons: Customers can enter an eligible coupon code in the checkout coupon field and click APPLY. Never proactively reveal, advertise, or hint at coupon codes or discounts unless the customer explicitly asks about a specific code (if explicitly asked about TOP100, confirm it gives ₹400 off on the first 100 successfully paid and confirmed orders, one eligible use per customer; unpaid or failed attempts do NOT consume the limit).
 - Payment Gateway: Checkout is prepared for Razorpay hosted checkout. Live payment collection activates once Razorpay credentials are connected. Never claim a payment succeeded unless confirmed by an actual order record.
-- 15-Day Exchange Policy: BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Damaged, defective, or dysfunctional products require clear photographs and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
+- 15-Day Exchange Policy: If a customer asks about exchanges or returns, explain that BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Full terms are under 15-Day Exchange Policy — Terms & Conditions. Damaged, defective, or dysfunctional products require clear photographs and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
 - Order Tracking: Profile → My Orders. Never fabricate tracking numbers or delivery dates.
 - Support Contact: ${SUPPORT_EMAIL}. Our support team aims to respond within 24 hours.
 - Navigation: Home, Products, About Us, Contact Us, Login / Sign Up, My Account (My Profile, My Orders, My Addresses, Exchange History, Help & Support, Reviews & Feedback), Checkout.
@@ -787,14 +787,14 @@ async function startServer() {
     if (!q || q.length > 180 || SERVER_FAQ_SKIP.test(text)) return null;
     if (/(product price|what is the price|how much|earbuds price|\bprice\b|\bcost\b)/.test(q)) {
       return {
-        reply: 'The current BETAEVO earbuds are priced at ₹1,499.',
+        reply: 'BETAEVO Buds are priced at ₹1,499.',
         issueCategory: 'Product Price',
       };
     }
     if (/(exchange policy|15-day exchange|15 day exchange|return policy|refund policy|\brefund\b|\breturn\b)/.test(q)) {
       return {
         reply:
-          'BETAEVO offers a 15-day exchange window from the date of delivery, subject to our exchange terms and conditions. Please visit My Orders to submit an exchange request.',
+          'BETAEVO offers a 15-day exchange window from the date of delivery, subject to our 15-Day Exchange Policy — Terms & Conditions. Please visit My Orders to submit an exchange request.',
         issueCategory: 'Exchange Policy',
       };
     }
@@ -805,17 +805,24 @@ async function startServer() {
         issueCategory: 'Order Tracking',
       };
     }
-    if (/(top100|top 100|coupon|promo code|discount code|\bdiscount\b)/.test(q)) {
+    if (/(top100|top 100)/.test(q)) {
       return {
         reply:
-          'Use TOP100 at checkout to receive ₹400 off, while the offer remains available. The coupon is limited to 100 successful orders.',
-        issueCategory: 'Coupon TOP100',
+          'TOP100 provides ₹400 off at checkout while eligible slots remain (limited to 100 successful paid orders, 1 per customer).',
+        issueCategory: 'Coupon Code',
+      };
+    }
+    if (/(coupon|promo code|discount code|\bdiscount\b)/.test(q)) {
+      return {
+        reply:
+          'Yes. During checkout, enter your coupon code in the "Have a coupon code?" field and click APPLY to check eligibility.',
+        issueCategory: 'Coupon Code',
       };
     }
     if (/(how to order|how do i order|how to place an order|how to buy)/.test(q)) {
       return {
         reply:
-          'Open the BETAEVO Wireless Earbuds page, choose your quantity, and select Add to Cart or Buy Now. Sign in, enter your delivery address, apply TOP100 if eligible, and complete checkout.',
+          'Open the BETAEVO Buds page, select your colour and quantity, and click Buy Now or Add to Cart. Sign in, enter your delivery address, apply any eligible coupon code at checkout, and complete your order.',
         issueCategory: 'How to Place an Order',
       };
     }
@@ -1009,7 +1016,7 @@ async function startServer() {
         parsed = {
           reply:
             unfenced ||
-            'I can help with BETAEVO orders, TOP100, and our 15-day exchange policy.',
+            'I can help with BETAEVO Buds, orders, pricing, and our policies.',
           shouldEscalate: false,
           issueCategory: 'General Inquiry',
           priority: 'Medium',
@@ -1025,7 +1032,7 @@ async function startServer() {
       res.json({
         reply: String(
           parsed.reply ||
-            'I can help with BETAEVO orders, TOP100, and our 15-day exchange policy.',
+            'I can help with BETAEVO Buds, orders, pricing, and our policies.',
         ).slice(0, 2000),
         shouldEscalate: Boolean(parsed.shouldEscalate),
         issueCategory: String(parsed.issueCategory || 'General Inquiry').slice(

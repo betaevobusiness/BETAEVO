@@ -738,7 +738,7 @@ export const commerceService = {
       customerEmail: params.order.customerEmail,
       customerPhone: params.order.customerPhone || '',
       productId: firstItem?.productId || 'betaevo-wireless-earbuds',
-      productName: firstItem?.name || 'BETAEVO Wireless Earbuds',
+      productName: firstItem?.name || 'BETAEVO Buds',
       quantity: firstItem?.quantity || 1,
       orderDate: params.order.createdAt,
       deliveredAt: params.order.deliveredAt || nowIso,

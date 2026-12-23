@@ -42,7 +42,7 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Hi, how can I help with BE-001, TOP100, your order, or our 15-day exchange policy?',
+      text: 'Hi, how can I help with BETAEVO Buds, your order, or our policies?',
       timestamp: new Date().toISOString(),
     },
   ]);
@@ -185,7 +185,7 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
 
       const assistantReply =
         data.reply ||
-        'I can help with BETAEVO orders, pricing, and our 15-day exchange policy.';
+        'I can help with BETAEVO Buds, orders, pricing, and our policies.';
 
       const updatedMessages: ChatMessage[] = [
         ...nextConversation,
@@ -365,7 +365,7 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about price, TOP100, exchanges…"
+          placeholder="Ask about BETAEVO Buds, orders, or policies…"
           disabled={sending}
           className="flex-1 rounded-xl border border-[#303644] bg-[#10182A] px-3.5 py-2 text-xs text-[#F5EFE3] placeholder-[#A7ABB5]/50 outline-none focus:border-[#F27C72]"
         />

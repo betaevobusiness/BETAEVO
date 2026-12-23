@@ -51,7 +51,7 @@ export function ContactPage() {
             Contact BETAEVO
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-[#A7ABB5] sm:text-base">
-            Questions about BE-001 orders, exchanges, or support.
+            Questions about BETAEVO Buds orders, exchanges, or support.
           </p>
         </div>
 

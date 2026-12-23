@@ -29,7 +29,11 @@ import {
   SUPPORT_EMAIL_PLACEHOLDER,
   SUPPORT_RESPONSE_SLA,
 } from '../config/commerce';
-import { getOrderItemColour, getOrderItemImage } from '../data/product';
+import {
+  getDisplayProductName,
+  getOrderItemColour,
+  getOrderItemImage,
+} from '../data/product';
 import { authService } from '../services/authService';
 import { commerceService } from '../services/commerceService';
 import {
@@ -749,14 +753,14 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                         No orders yet
                       </h3>
                       <p className="mt-1.5 text-sm text-[#A7ABB5]">
-                        Once you place an order for BETAEVO Wireless Earbuds, you can track delivery and manage exchanges right here.
+                        Once you place an order for BETAEVO Buds, you can track delivery and manage exchanges right here.
                       </p>
                       <button
                         type="button"
                         onClick={onBrowseProducts}
                         className="mt-5 rounded-lg bg-[#F27C72] px-5 py-2.5 text-xs font-semibold text-[#080B12] hover:bg-[#E56A60]"
                       >
-                        Explore BE-001
+                        Explore BETAEVO Buds
                       </button>
                     </div>
                   ) : (
@@ -780,7 +784,7 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                                 <ProductPhoto
                                   src={getOrderItemImage(firstItem)}
                                   kind="open-case"
-                                  alt={`${firstItem?.name || 'BETAEVO Wireless Earbuds'} — ${getOrderItemColour(firstItem)}`}
+                                  alt={`${getDisplayProductName(firstItem?.name)} — ${getOrderItemColour(firstItem)}`}
                                   imgClassName="h-full w-full object-cover"
                                 />
                               </div>
@@ -798,7 +802,7 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                                 </div>
                                 <p className="mt-1.5 text-xs text-[#A7ABB5]">
                                   Placed on {formatDate(order.createdAt)} ·{' '}
-                                  {firstItem?.name || 'BETAEVO Wireless Earbuds'}
+                                  {getDisplayProductName(firstItem?.name)}
                                 </p>
                                 <p className="mt-0.5 text-xs text-[#F5EFE3]/90">
                                   Colour: {itemsSummary}
@@ -1355,7 +1359,7 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="font-display text-lg font-semibold text-[#F5EFE3]">
-                        Rate BETAEVO Wireless Earbuds
+                        Rate BETAEVO Buds
                       </h2>
                       {deliveredBe001Order && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-300">
@@ -1519,21 +1523,20 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                           <ProductPhoto
                             src={getOrderItemImage(item)}
                             kind="open-case"
-                            alt={`${item.name} — ${colour}`}
+                            alt={`${getDisplayProductName(item.name)} — ${colour}`}
                             imgClassName="h-full w-full object-cover"
                           />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-display text-sm font-semibold text-[#F5EFE3]">
-                            {item.name}
+                            {getDisplayProductName(item.name)}
                           </p>
                           <p className="mt-0.5 text-[#A7ABB5]">
                             Colour:{' '}
                             <span className="font-medium text-[#F5EFE3]">
                               {colour}
                             </span>{' '}
-                            · Qty {item.quantity} ·{' '}
-                            <span className="font-mono">{item.sku}</span>
+                            · Qty {item.quantity}
                           </p>
                         </div>
                         <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">

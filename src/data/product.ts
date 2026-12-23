@@ -57,7 +57,7 @@ export const PRODUCT_VARIANTS: ProductVariant[] = [
       {
         id: 'wc-open-case',
         label: 'Open case',
-        alt: 'BETAEVO Wireless Earbuds in White / Chrome seated inside the open pearl-white and mirror-chrome charging case next to the closed case on dark stone',
+        alt: 'BETAEVO Buds in White / Chrome seated inside the open pearl-white and mirror-chrome charging case next to the closed case on dark stone',
         kind: 'open-case',
         src: OPEN_CASE_PHOTO_URL,
       },
@@ -101,21 +101,21 @@ export const PRODUCT_VARIANTS: ProductVariant[] = [
       {
         id: 'bk-studio',
         label: 'Studio view',
-        alt: 'BETAEVO Wireless Earbuds in Black with charging case resting on dark stone beside both curved C-bridge earbuds',
+        alt: 'BETAEVO Buds in Black with charging case resting on dark stone beside both curved C-bridge earbuds',
         kind: 'open-case',
         src: BLACK_STUDIO_PHOTO_URL,
       },
       {
         id: 'bk-splash',
         label: 'Dark edition',
-        alt: 'BETAEVO Wireless Earbuds in Black on dark marble pedestal surrounded by water splash',
+        alt: 'BETAEVO Buds in Black on dark marble pedestal surrounded by water splash',
         kind: 'closed-case',
         src: BLACK_SPLASH_PHOTO_URL,
       },
       {
         id: 'bk-lifestyle',
         label: 'Lifestyle',
-        alt: 'BETAEVO Wireless Earbuds in Black charging case and earbuds placed on a travertine tray outdoors',
+        alt: 'BETAEVO Buds in Black charging case and earbuds placed on a travertine tray outdoors',
         kind: 'earbuds-macro',
         src: BLACK_LIFESTYLE_PHOTO_URL,
       },
@@ -137,6 +137,25 @@ export function getOrderItemColour(item?: OrderItemSnapshot | null): string {
   if (item.variantId === 'white-chrome') return 'White / Chrome';
   if (item.finishLabel && item.finishLabel.trim()) return item.finishLabel;
   return PRODUCT_VARIANTS[0].colourName;
+}
+
+/**
+ * Standardizes legacy stored product names (e.g. "BETAEVO Wireless Earbuds", "BE-001")
+ * to the canonical customer-facing display name without mutating stored records.
+ */
+export function getDisplayProductName(rawName?: string | null): string {
+  if (!rawName || !rawName.trim()) return FLAGSHIP_NAME;
+  const normalized = rawName.trim().toLowerCase();
+  if (
+    normalized === 'betaevo wireless earbuds' ||
+    normalized === 'betaevo earbuds' ||
+    normalized === 'be-001' ||
+    normalized === 'be-001 product' ||
+    normalized.includes('betaevo wireless earbuds')
+  ) {
+    return FLAGSHIP_NAME;
+  }
+  return rawName.trim();
 }
 
 export function getOrderItemImage(item?: OrderItemSnapshot | null): string | null {
@@ -164,7 +183,7 @@ export const BETAEVO_PRODUCT: BetaevoProduct = {
   category: 'Wireless Audio',
   tagline: PRODUCT_VARIANTS[0].tagline,
   overview:
-    'Compact metallic charging case with contoured clip-on earbuds. 15-day exchange policy from delivery.',
+    'Compact metallic charging case with contoured open-ear clip-on earbuds engineered for everyday comfort.',
   defaultVariantId: DEFAULT_VARIANT_ID,
   variants: PRODUCT_VARIANTS,
   finishLabel: 'White / Chrome',
@@ -281,7 +300,7 @@ export const BETAEVO_PRODUCT: BetaevoProduct = {
     },
   ],
   inTheBox: [
-    'BETAEVO Wireless Earbuds (Left & Right)',
+    'BETAEVO Buds (Left & Right)',
     'Matching BETAEVO charging case',
   ],
 };
@@ -296,7 +315,7 @@ export const PRODUCT_CATALOG: CatalogItem[] = [
     name: BETAEVO_PRODUCT.name,
     subtitle: 'White / Chrome & Black · Open-Ear C-Bridge',
     status: 'AVAILABLE',
-    badgeLabel: 'BE-001',
+    badgeLabel: '',
     priceLabel: formatInr(FLAGSHIP_PRICE_INR),
     imageSrc: OPEN_CASE_PHOTO_URL,
     imageKind: 'open-case',

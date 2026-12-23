@@ -24,7 +24,6 @@ import {
   EXCHANGE_STATUS_LIST,
   FLAGSHIP_NAME,
   FLAGSHIP_PRICE_INR,
-  FLAGSHIP_SKU,
   formatInr,
   ORDER_STATUS_LIST,
   safeHttpsUrl,
@@ -32,7 +31,11 @@ import {
   TICKET_STATUS_LIST,
   TOP100_COUPON,
 } from '../config/commerce';
-import { getOrderItemColour, getOrderItemImage } from '../data/product';
+import {
+  getDisplayProductName,
+  getOrderItemColour,
+  getOrderItemImage,
+} from '../data/product';
 import { commerceService } from '../services/commerceService';
 import { paymentService, PublicCommerceConfig } from '../services/paymentService';
 import {
@@ -922,8 +925,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         <h3 className="mt-2 font-display text-xl font-bold text-[#F5EFE3]">
                           {FLAGSHIP_NAME}
                         </h3>
-                        <p className="font-mono text-xs text-[#A7ABB5]">
-                          SKU: {FLAGSHIP_SKU} · Centralized price in /src/config/commerce.ts
+                        <p className="text-xs text-[#A7ABB5]">
+                          White / Chrome &amp; Black · Centralized pricing configuration
                         </p>
                       </div>
                       <p className="font-display text-3xl font-bold tabular-nums text-[#F5EFE3]">
@@ -1383,21 +1386,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           <ProductPhoto
                             src={getOrderItemImage(item)}
                             kind="open-case"
-                            alt={`${item.name} — ${colour}`}
+                            alt={`${getDisplayProductName(item.name)} — ${colour}`}
                             imgClassName="h-full w-full object-cover"
                           />
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-display text-xs font-semibold text-[#F5EFE3]">
-                            {item.name}
+                            {getDisplayProductName(item.name)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-[#A7ABB5]">
                             Colour:{' '}
                             <span className="font-medium text-[#F5EFE3]">
                               {colour}
                             </span>{' '}
-                            · SKU <span className="font-mono">{item.sku}</span> · Qty{' '}
-                            {item.quantity} · {formatInr(item.unitPriceInr)} each
+                            · Qty {item.quantity} ·{' '}
+                            {formatInr(item.unitPriceInr)} each
                           </p>
                         </div>
                         <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">

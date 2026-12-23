@@ -11,12 +11,13 @@ import {
   Tag,
 } from 'lucide-react';
 import {
+  EXCHANGE_POLICY_TITLE,
   FLAGSHIP_PRICE_INR,
   formatInr,
-  TOP100_COUPON,
 } from '../config/commerce';
 import {
   getCartItemKey,
+  getDisplayProductName,
   getOrderItemColour,
   getOrderItemImage,
   getProductVariant,
@@ -36,7 +37,6 @@ import {
   StoreSettingsRecord,
   UserProfile,
 } from '../types/app';
-import { ExchangeNotice } from './ExchangeNotice';
 import { ProductPhoto } from './ProductPhoto';
 
 interface CheckoutViewProps {
@@ -349,7 +349,7 @@ export function CheckoutView({
               Razorpay Payment Pending Activation
             </p>
             <p className="mt-1 text-[#A7ABB5]">
-              {confirmedOrder.gatewayMessage} No charge has been processed, and any coupon discount ({TOP100_COUPON.code}) is reserved only after confirmed payment.
+              {confirmedOrder.gatewayMessage} No charge has been processed, and any applied coupon discount is reserved only after confirmed payment.
             </p>
           </div>
 
@@ -362,6 +362,7 @@ export function CheckoutView({
                 {confirmedOrder.items.map((item) => {
                   const colour = getOrderItemColour(item);
                   const imgSrc = getOrderItemImage(item);
+                  const displayName = getDisplayProductName(item.name);
                   return (
                     <li
                       key={`${item.productId}::${item.variantId || colour}::${item.sku}`}
@@ -371,21 +372,20 @@ export function CheckoutView({
                         <ProductPhoto
                           src={imgSrc}
                           kind="open-case"
-                          alt={`${item.name} — ${colour}`}
+                          alt={`${displayName} — ${colour}`}
                           imgClassName="h-full w-full object-cover"
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-display text-sm font-semibold text-[#F5EFE3]">
-                          {item.name}
+                          {displayName}
                         </p>
                         <p className="mt-0.5 text-[#A7ABB5]">
                           Colour:{' '}
                           <span className="font-medium text-[#F5EFE3]">
                             {colour}
                           </span>{' '}
-                          · Qty {item.quantity} ·{' '}
-                          <span className="font-mono">{item.sku}</span>
+                          · Qty {item.quantity}
                         </p>
                       </div>
                       <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
@@ -472,7 +472,7 @@ export function CheckoutView({
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A7ABB5] underline underline-offset-4 hover:text-[#F27C72]"
             >
               <RefreshCcw className="h-3.5 w-3.5" />
-              15-Day Exchange Policy &amp; Terms
+              {EXCHANGE_POLICY_TITLE}
             </button>
             <button
               type="button"
@@ -505,7 +505,7 @@ export function CheckoutView({
           className="mb-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#A7ABB5] transition-colors hover:text-[#F5EFE3]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to BE-001</span>
+          <span>Back to BETAEVO Buds</span>
         </button>
 
         <div className="max-w-2xl">
@@ -523,7 +523,7 @@ export function CheckoutView({
         {!currentUser && (
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#F27C72]/40 bg-[#10182A] p-5">
             <p className="text-sm text-[#F5EFE3]">
-              Sign in to link this order to your account, use saved addresses, and redeem <span className="font-mono text-[#F27C72]">TOP100</span>.
+              Sign in to link this order to your account and use saved addresses.
             </p>
             <button
               type="button"
@@ -740,13 +740,14 @@ export function CheckoutView({
 
               {items.length === 0 ? (
                 <div className="mt-6 rounded-xl border border-[#303644] bg-[#080B12] p-5 text-center text-xs text-[#A7ABB5]">
-                  Your bag is empty. Add BE-001 to proceed.
+                  Your bag is empty. Add BETAEVO Buds to proceed.
                 </div>
               ) : (
                 <ul className="mt-6 divide-y divide-[#303644]">
                   {items.map((item) => {
                     const variant = getProductVariant(item.variantId);
                     const colour = item.colourName || variant.colourName;
+                    const displayName = getDisplayProductName(item.name);
                     return (
                       <li
                         key={getCartItemKey(item)}
@@ -756,13 +757,13 @@ export function CheckoutView({
                           <ProductPhoto
                             src={item.imageSrc || variant.thumbnailSrc}
                             kind={item.imageKind}
-                            alt={`${item.name} — ${colour}`}
+                            alt={`${displayName} — ${colour}`}
                             imgClassName="h-full w-full object-cover"
                           />
                         </div>
                         <div className="flex-1">
                           <p className="font-display text-sm font-bold text-[#F5EFE3]">
-                            {item.name}
+                            {displayName}
                           </p>
                           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#F5EFE3]/90">
                             <span
@@ -773,9 +774,6 @@ export function CheckoutView({
                               aria-hidden="true"
                             />
                             <span>{colour}</span>
-                            <span className="font-mono text-[10px] text-[#A7ABB5]">
-                              · {item.sku || variant.sku}
-                            </span>
                           </p>
                           <p className="mt-0.5 text-xs text-[#A7ABB5]">
                             Qty {item.quantity} · {formatInr(FLAGSHIP_PRICE_INR)} each
@@ -805,7 +803,7 @@ export function CheckoutView({
                     type="text"
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder={`Enter ${TOP100_COUPON.code}`}
+                    placeholder="Enter coupon code"
                     className="flex-1 rounded-xl border border-[#303644] bg-[#080B12] px-3.5 py-2 text-xs uppercase text-[#F5EFE3] placeholder:normal-case placeholder:text-[#A7ABB5]/55 focus:border-[#F27C72] focus:outline-none"
                   />
                   {appliedCode ? (
@@ -821,9 +819,9 @@ export function CheckoutView({
                       type="button"
                       onClick={() => void handleApplyCoupon()}
                       disabled={couponBusy}
-                      className="rounded-xl border border-[#F27C72]/50 bg-[#F27C72]/10 px-4 py-2 text-xs font-semibold text-[#F27C72] hover:bg-[#F27C72]/20 disabled:opacity-50"
+                      className="rounded-xl border border-[#F27C72]/50 bg-[#F27C72]/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-[#F27C72] hover:bg-[#F27C72]/20 disabled:opacity-50"
                     >
-                      {couponBusy ? 'Checking…' : 'Apply'}
+                      {couponBusy ? 'Checking…' : 'APPLY'}
                     </button>
                   )}
                 </div>
@@ -878,11 +876,13 @@ export function CheckoutView({
               </dl>
 
               <div className="mt-5">
-                <ExchangeNotice
+                <button
+                  type="button"
                   onClick={onOpenExchangePolicy}
-                  surface="card"
-                  compact
-                />
+                  className="text-left text-[11px] font-medium text-[#A7ABB5] underline underline-offset-4 transition-colors hover:text-[#F27C72]"
+                >
+                  {EXCHANGE_POLICY_TITLE}
+                </button>
               </div>
 
               {error && (

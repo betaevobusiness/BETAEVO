@@ -71,6 +71,11 @@ const HeroSection = lazy(() =>
 const InfoModal = lazy(() =>
   import('./components/InfoModal').then((m) => ({ default: m.InfoModal })),
 );
+const ModelViewerModal = lazy(() =>
+  import('./components/ModelViewerModal').then((m) => ({
+    default: m.ModelViewerModal,
+  })),
+);
 const MoreFromBetaevo = lazy(() =>
   import('./components/MoreFromBetaevo').then((m) => ({
     default: m.MoreFromBetaevo,
@@ -179,6 +184,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePolicy, setActivePolicy] = useState<PolicyDoc | null>(null);
   const [exchangePolicyOpen, setExchangePolicyOpen] = useState(false);
+  const [modelViewerOpen, setModelViewerOpen] = useState(false);
   const [storeSettings, setStoreSettings] =
     useState<StoreSettingsRecord>(DEFAULT_SETTINGS);
   const [cartItems, setCartItems] = useState<CartItem[]>(() => readInitialCart());
@@ -208,12 +214,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (cartOpen || menuOpen || activePolicy || exchangePolicyOpen) {
+    if (
+      cartOpen ||
+      menuOpen ||
+      activePolicy ||
+      exchangePolicyOpen ||
+      modelViewerOpen
+    ) {
       scrollController.stop();
     } else {
       scrollController.start();
     }
-  }, [cartOpen, menuOpen, activePolicy, exchangePolicyOpen]);
+  }, [cartOpen, menuOpen, activePolicy, exchangePolicyOpen, modelViewerOpen]);
 
   useEffect(() => {
     try {
@@ -449,20 +461,19 @@ export default function App() {
           {activeView === 'home' &&
             (!currentUser ? (
               <PublicLandingPage
-                ready
                 selectedVariantId={selectedVariantId}
                 onSelectVariant={setSelectedVariantId}
                 onAddToCart={handleAddToCart}
                 onBuyNow={handleBuyNow}
                 onNavigate={handleNavigate}
-                onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
+                onOpen3DViewer={() => setModelViewerOpen(true)}
               />
             ) : (
               <Suspense fallback={<ViewFallback />}>
                 <HeroSection
-                  ready
                   selectedVariantId={selectedVariantId}
                   onNavigate={handleNavigate}
+                  onOpen3DViewer={() => setModelViewerOpen(true)}
                 />
                 <ProductBenefitsSection
                   bgClass="bg-[#080B12]"
@@ -475,7 +486,7 @@ export default function App() {
                   onAddToCart={handleAddToCart}
                   onBuyNow={handleBuyNow}
                   onNavigate={handleNavigate}
-                  onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
+                  onOpen3DViewer={() => setModelViewerOpen(true)}
                 />
                 <MoreFromBetaevo
                   bgClass="bg-[#080B12]"
@@ -506,7 +517,7 @@ export default function App() {
                 onAddToCart={handleAddToCart}
                 onBuyNow={handleBuyNow}
                 onNavigate={handleNavigate}
-                onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
+                onOpen3DViewer={() => setModelViewerOpen(true)}
               />
               <ProductStory />
             </Suspense>
@@ -617,7 +628,20 @@ export default function App() {
 
         {activePolicy && (
           <Suspense fallback={null}>
-            <InfoModal doc={activePolicy} onClose={() => setActivePolicy(null)} />
+            <InfoModal
+              doc={activePolicy}
+              onClose={() => setActivePolicy(null)}
+              onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
+            />
+          </Suspense>
+        )}
+
+        {modelViewerOpen && (
+          <Suspense fallback={null}>
+            <ModelViewerModal
+              open={modelViewerOpen}
+              onClose={() => setModelViewerOpen(false)}
+            />
           </Suspense>
         )}
 

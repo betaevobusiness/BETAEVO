@@ -10,7 +10,7 @@ interface AboutPageProps {
 const PILLARS = [
   {
     title: 'Design',
-    body: 'Pearl-white upper shell paired with a mirror-chrome lower chassis and open-ear C-bridge earbuds.',
+    body: 'Available in White / Chrome and Black with sculpted open-ear C-bridge earbuds.',
   },
   {
     title: 'Clarity',
@@ -35,8 +35,8 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
               Focused on one product.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#A7ABB5]">
-              BETAEVO is a consumer audio brand built around the BE-001 Wireless
-              Earbuds — compact pearl-white and mirror-chrome hardware designed
+              BETAEVO is a consumer audio brand built around BETAEVO Buds —
+              compact open-ear hardware available in White / Chrome and Black
               for clean everyday listening.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -45,7 +45,7 @@ export function AboutPage({ onNavigate }: AboutPageProps) {
                 onClick={() => onNavigate('product-detail')}
                 className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#F27C72] px-7 text-sm font-semibold text-[#080B12] hover:bg-[#E56A60]"
               >
-                <span>View BE-001</span>
+                <span>View BETAEVO Buds</span>
                 <ArrowRight className="h-4 w-4" />
               </MagneticButton>
               <button

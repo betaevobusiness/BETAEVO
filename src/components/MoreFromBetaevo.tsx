@@ -33,13 +33,8 @@ export function MoreFromBetaevo({
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <h2 className="font-display font-display-tracking text-3xl font-extrabold leading-[1.05] text-[#F5EFE3] sm:text-5xl">
-            {standalone ? 'BETAEVO Wireless Earbuds' : 'The Product'}
+            {standalone ? 'BETAEVO Buds' : 'The Product'}
           </h2>
-          {standalone && (
-            <span className="font-mono text-xs text-[#A7ABB5] tabular-nums">
-              {activeVariant.sku}
-            </span>
-          )}
         </div>
 
         <div
@@ -58,10 +53,6 @@ export function MoreFromBetaevo({
               item.productId === 'betaevo-wireless-earbuds'
                 ? activeVariant.media[0]?.alt || item.imageAlt
                 : item.imageAlt;
-            const displaySku =
-              item.productId === 'betaevo-wireless-earbuds'
-                ? activeVariant.sku
-                : item.sku;
 
             return (
               <button
@@ -98,8 +89,8 @@ export function MoreFromBetaevo({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs text-[#F27C72] tabular-nums">
-                        {displaySku}
+                      <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F27C72]">
+                        {activeVariant.colourName}
                       </span>
                       <ArrowUpRight className="h-4 w-4 text-[#A7ABB5] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#F27C72]" />
                     </div>

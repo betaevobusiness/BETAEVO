@@ -1,13 +1,19 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { EXCHANGE_POLICY_TITLE } from '../config/commerce';
 import { PolicyDoc } from '../types/app';
 
 interface InfoModalProps {
   doc: PolicyDoc | null;
   onClose: () => void;
+  onOpenExchangePolicy?: () => void;
 }
 
-export function InfoModal({ doc, onClose }: InfoModalProps) {
+export function InfoModal({
+  doc,
+  onClose,
+  onOpenExchangePolicy,
+}: InfoModalProps) {
   useEffect(() => {
     if (!doc) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -69,7 +75,19 @@ export function InfoModal({ doc, onClose }: InfoModalProps) {
           ))}
         </div>
 
-        <div className="mt-8 border-t border-[#303644] pt-5">
+        <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-[#303644] pt-5">
+          {doc.id === 'terms' && onOpenExchangePolicy && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenExchangePolicy();
+              }}
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#F27C72]/45 bg-[#F27C72]/10 px-5 text-xs font-semibold text-[#F27C72] transition-colors hover:bg-[#F27C72]/20"
+            >
+              Read {EXCHANGE_POLICY_TITLE}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

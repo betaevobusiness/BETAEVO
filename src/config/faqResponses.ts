@@ -2,7 +2,6 @@ import {
   EXCHANGE_WINDOW_DAYS,
   FLAGSHIP_NAME,
   FLAGSHIP_PRICE_INR,
-  FLAGSHIP_SKU,
   formatInr,
   SUPPORT_EMAIL_PLACEHOLDER,
   SUPPORT_RESPONSE_SLA,
@@ -29,7 +28,7 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
     id: 'product-price',
     category: 'Product Price',
     question: 'What is the product price?',
-    answer: `The current BETAEVO earbuds are priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
+    answer: `${FLAGSHIP_NAME} are priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
     phrases: [
       'product price',
       'what is the price',
@@ -44,14 +43,14 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
   {
     id: 'product-info',
     category: 'Product Information',
-    question: 'Tell me about the BETAEVO earbuds.',
-    answer: `${FLAGSHIP_NAME} (${FLAGSHIP_SKU}) features an open-ear C-bridge clip-on design with a pearl-white upper lid, mirror-chrome lower charging case, rear hinge, and USB-C charging port. Priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
+    question: `Tell me about ${FLAGSHIP_NAME}.`,
+    answer: `${FLAGSHIP_NAME} feature an open-ear C-bridge clip-on design with a USB-C charging case. Available in White / Chrome and Black, priced at ${formatInr(FLAGSHIP_PRICE_INR)}.`,
     phrases: [
       'product information',
       'about the product',
       'about earbuds',
       'tell me about',
-      'what is be-001',
+      'what is betaevo buds',
       'what is betaevo',
       'product details',
       'specs',
@@ -65,8 +64,7 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
     id: 'how-to-order',
     category: 'How to Place an Order',
     question: 'How do I place an order?',
-    answer:
-      'Open the BETAEVO Wireless Earbuds page, choose your quantity, and select Add to Cart or Buy Now. Sign in, enter or pick your delivery address, apply TOP100 if eligible, and complete checkout.',
+    answer: `Open the ${FLAGSHIP_NAME} page, select your colour and quantity, and click Buy Now or Add to Cart. Sign in, enter or pick your delivery address, apply any eligible coupon code at checkout, and complete your order.`,
     phrases: [
       'how to place an order',
       'how do i place an order',
@@ -97,12 +95,18 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
   },
   {
     id: 'top100-coupon',
-    category: 'TOP100 Coupon',
-    question: 'What is the TOP100 coupon?',
-    answer: `Use ${TOP100_COUPON.code} at checkout to receive ${formatInr(TOP100_COUPON.discountInr)} off, while the offer remains available. The coupon is limited to ${TOP100_COUPON.maxSuccessfulOrders} successful orders.`,
+    category: 'Coupon Code',
+    question: 'How do I check a specific coupon code?',
+    answer: `${TOP100_COUPON.code} provides ${formatInr(TOP100_COUPON.discountInr)} off at checkout while eligible slots remain (limited to ${TOP100_COUPON.maxSuccessfulOrders} successful paid orders, 1 per customer).`,
+    phrases: ['top100', 'top 100'],
+  },
+  {
+    id: 'general-coupon',
+    category: 'Coupon Code',
+    question: 'Do you accept coupon codes?',
+    answer:
+      'Yes. During checkout, enter your coupon code in the "Have a coupon code?" field and click APPLY to check eligibility.',
     phrases: [
-      'top100',
-      'top 100',
       'coupon',
       'promo code',
       'discount code',
@@ -272,7 +276,6 @@ export function matchPredefinedFaq(query: string): PredefinedFaqEntry | null {
 
 export const QUICK_FAQ_PROMPTS = [
   'What is the product price?',
-  'What is the TOP100 coupon?',
   'What is the exchange policy?',
   'How can I track my order?',
   'How do I place an order?',
