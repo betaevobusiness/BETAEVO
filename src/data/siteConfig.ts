@@ -3,10 +3,21 @@ import { PolicyDoc, ReviewItem, SocialLinkItem } from '../types/app';
 export const CUSTOMER_REVIEWS: ReviewItem[] = [];
 
 export const SOCIAL_LINKS: SocialLinkItem[] = [
-  { id: 'instagram', label: 'Instagram', url: null },
-  { id: 'facebook', label: 'Facebook', url: null },
-  { id: 'youtube', label: 'YouTube', url: null },
-  { id: 'linkedin', label: 'LinkedIn', url: null },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    url: 'https://www.instagram.com/betaevo?jplx=MWlucGNicHc3ZWYzdQ%3D%3D&utm_source=qr',
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    url: 'https://www.facebook.com/share/18jY31R6AS/?mibextid=wwXIfr',
+  },
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    url: 'https://youtube.com/@betaevobuds?si=ikGAqso5DgagSecn',
+  },
 ];
 
 export const POLICY_DOCS: Record<PolicyDoc['id'], PolicyDoc> = {

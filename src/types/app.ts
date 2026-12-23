@@ -346,7 +346,7 @@ export interface ReviewItem {
 }
 
 export interface SocialLinkItem {
-  id: 'instagram' | 'facebook' | 'youtube' | 'linkedin';
+  id: 'instagram' | 'facebook' | 'youtube';
   label: string;
   url: string | null;
 }

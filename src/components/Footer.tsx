@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   AlertCircle,
   Instagram,
-  Linkedin,
   Youtube,
 } from 'lucide-react';
 import {
@@ -53,8 +52,6 @@ function renderSocialIcon(id: SocialLinkItem['id']) {
       return <FacebookIcon className="h-4 w-4" />;
     case 'youtube':
       return <Youtube className="h-4 w-4" strokeWidth={1.8} />;
-    case 'linkedin':
-      return <Linkedin className="h-4 w-4" strokeWidth={1.8} />;
   }
 }
 
