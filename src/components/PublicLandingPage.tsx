@@ -14,6 +14,7 @@ import { MoreFromBetaevo } from './MoreFromBetaevo';
 import { ProductBenefitsSection } from './ProductBenefitsSection';
 import { ProductFeaturesAccordion } from './ProductFeaturesAccordion';
 import { ProductPhoto } from './ProductPhoto';
+import { ShareProductButton } from './ShareProductButton';
 
 interface PublicLandingPageProps {
   selectedVariantId: ProductVariantId;
@@ -256,10 +257,17 @@ export function PublicLandingPage({
             </div>
 
             <div className="lg:col-span-5">
-              <div className="flex items-center justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-[#A7ABB5]">
                   {selectedVariant.availabilityLabel}
                 </span>
+                <ShareProductButton
+                  variantId={selectedVariant.variantId}
+                  colourName={selectedVariant.colourName}
+                  priceLabel={formatInr(BETAEVO_PRODUCT.unitPrice)}
+                  surface="section"
+                  compact
+                />
               </div>
 
               <h2 className="font-display font-display-tracking mt-3 text-3xl font-extrabold leading-[1.06] text-[#F5EFE3] sm:text-5xl">

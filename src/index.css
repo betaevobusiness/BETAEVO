@@ -169,3 +169,228 @@ html.lenis body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Smooth theme transition on core surfaces */
+html,
+body,
+header,
+footer,
+section,
+aside {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* Light theme palette (toggled via Header Dark/Light switch) */
+html[data-theme="light"] {
+  color-scheme: light;
+  background-color: #f6f3ec;
+  color: #111622;
+}
+
+html[data-theme="light"] body {
+  background-color: #f6f3ec;
+  color: #111622;
+}
+
+/* Core surface backgrounds */
+html[data-theme="light"] .bg-\[\#080B12\],
+html[data-theme="light"] .hover\:bg-\[\#080B12\]:hover {
+  background-color: #f6f3ec;
+}
+
+html[data-theme="light"] .bg-\[\#080B12\]\/40 {
+  background-color: rgba(246, 243, 236, 0.72);
+}
+
+html[data-theme="light"] .bg-\[\#080B12\]\/45,
+html[data-theme="light"] .bg-\[\#080B12\]\/50,
+html[data-theme="light"] .bg-\[\#080B12\]\/60 {
+  background-color: rgba(239, 234, 224, 0.85);
+}
+
+html[data-theme="light"] .bg-\[\#080B12\]\/70,
+html[data-theme="light"] .bg-\[\#080B12\]\/80,
+html[data-theme="light"] .bg-\[\#080B12\]\/85 {
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="light"] .bg-\[\#080B12\]\/95 {
+  background-color: rgba(246, 243, 236, 0.95);
+}
+
+html[data-theme="light"] .bg-\[\#05070D\] {
+  background-color: #ece7dd;
+}
+
+/* Modal / drawer dim scrims remain subtly dark */
+html[data-theme="light"] .bg-\[\#05070D\]\/75 {
+  background-color: rgba(17, 22, 34, 0.45);
+}
+
+html[data-theme="light"] .bg-\[\#05070D\]\/80 {
+  background-color: rgba(17, 22, 34, 0.55);
+}
+
+html[data-theme="light"] .bg-\[\#05070D\]\/95 {
+  background-color: rgba(17, 22, 34, 0.82);
+}
+
+html[data-theme="light"] .bg-\[\#10182A\],
+html[data-theme="light"] .hover\:bg-\[\#10182A\]:hover {
+  background-color: #ffffff;
+}
+
+html[data-theme="light"] .bg-\[\#151C2B\],
+html[data-theme="light"] .hover\:bg-\[\#151C2B\]:hover {
+  background-color: #efeae0;
+}
+
+html[data-theme="light"] .bg-\[\#151C2B\]\/50,
+html[data-theme="light"] .bg-\[\#151C2B\]\/60 {
+  background-color: rgba(239, 234, 224, 0.78);
+}
+
+/* Hairlines & dividers */
+html[data-theme="light"] .border-\[\#303644\] {
+  border-color: #d4cec2;
+}
+
+html[data-theme="light"] .border-\[\#303644\]\/60,
+html[data-theme="light"] .border-\[\#303644\]\/70,
+html[data-theme="light"] .border-\[\#303644\]\/80 {
+  border-color: rgba(212, 206, 194, 0.8);
+}
+
+html[data-theme="light"] .divide-\[\#303644\] > :not(:last-child),
+html[data-theme="light"] .divide-\[\#303644\]\/60 > :not(:last-child),
+html[data-theme="light"] .divide-\[\#303644\]\/70 > :not(:last-child),
+html[data-theme="light"] .divide-\[\#303644\]\/80 > :not(:last-child) {
+  border-color: #d4cec2;
+}
+
+html[data-theme="light"] .bg-\[\#303644\] {
+  background-color: #d4cec2;
+}
+
+html[data-theme="light"] .border-\[\#F5EFE3\],
+html[data-theme="light"] .hover\:border-\[\#F5EFE3\]:hover {
+  border-color: #111622;
+}
+
+html[data-theme="light"] .border-\[\#F5EFE3\]\/20,
+html[data-theme="light"] .border-\[\#F5EFE3\]\/25 {
+  border-color: rgba(17, 22, 34, 0.16);
+}
+
+html[data-theme="light"] .border-\[\#F5EFE3\]\/30,
+html[data-theme="light"] .border-\[\#F5EFE3\]\/35 {
+  border-color: rgba(17, 22, 34, 0.25);
+}
+
+html[data-theme="light"] .border-\[\#F5EFE3\]\/40,
+html[data-theme="light"] .hover\:border-\[\#F5EFE3\]\/40:hover,
+html[data-theme="light"] .hover\:border-\[\#F5EFE3\]\/45:hover,
+html[data-theme="light"] .hover\:border-\[\#F5EFE3\]\/55:hover {
+  border-color: rgba(17, 22, 34, 0.36);
+}
+
+/* Primary & muted typography */
+html[data-theme="light"] .text-\[\#F5EFE3\],
+html[data-theme="light"] .hover\:text-\[\#F5EFE3\]:hover {
+  color: #111622;
+}
+
+html[data-theme="light"] .text-\[\#F5EFE3\]\/90 {
+  color: rgba(17, 22, 34, 0.9);
+}
+
+html[data-theme="light"] .text-\[\#F5EFE3\]\/85 {
+  color: rgba(17, 22, 34, 0.84);
+}
+
+html[data-theme="light"] .text-\[\#F5EFE3\]\/80 {
+  color: rgba(17, 22, 34, 0.78);
+}
+
+html[data-theme="light"] .text-\[\#A7ABB5\] {
+  color: #525b6b;
+}
+
+html[data-theme="light"] .text-\[\#A7ABB5\]\/55,
+html[data-theme="light"] .placeholder\:text-\[\#A7ABB5\]\/55::placeholder,
+html[data-theme="light"] .placeholder-\[\#A7ABB5\]\/50::placeholder {
+  color: rgba(82, 91, 107, 0.68);
+}
+
+html[data-theme="light"] .text-\[\#303644\] {
+  color: #9ba3b0;
+}
+
+/* Coral accent tuned for AA legibility on light surfaces */
+html[data-theme="light"] .text-\[\#F27C72\],
+html[data-theme="light"] .hover\:text-\[\#F27C72\]:hover,
+html[data-theme="light"] .group:hover .group-hover\:text-\[\#F27C72\] {
+  color: #c84c42;
+}
+
+html[data-theme="light"] .text-\[\#F27C72\]\/80 {
+  color: rgba(200, 76, 66, 0.85);
+}
+
+html[data-theme="light"] .bg-\[\#F27C72\] {
+  background-color: #f27c72;
+}
+
+html[data-theme="light"] .bg-\[\#F27C72\] .text-\[\#080B12\],
+html[data-theme="light"] .bg-\[\#F27C72\].text-\[\#080B12\],
+html[data-theme="light"] .bg-\[\#E56A60\].text-\[\#080B12\] {
+  color: #111622;
+}
+
+/* Status emerald contrast in light mode */
+html[data-theme="light"] .text-emerald-300 {
+  color: #047857;
+}
+
+html[data-theme="light"] .bg-emerald-500\/10,
+html[data-theme="light"] .bg-emerald-500\/15 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+/* Hero image scrim & 3D modal stage stay dark so photography and WebGL pop */
+html[data-theme="light"] .from-\[\#080B12\]\/55 {
+  --tw-gradient-from: rgba(8, 11, 18, 0.45) var(--tw-gradient-from-position);
+}
+
+html[data-theme="light"] .dark-surface-lock {
+  background-color: #080b12 !important;
+  color: #f5efe3 !important;
+}
+
+html[data-theme="light"] .dark-surface-lock .text-\[\#F5EFE3\] {
+  color: #f5efe3 !important;
+}
+
+html[data-theme="light"] .dark-surface-lock .text-\[\#A7ABB5\] {
+  color: #a7abb5 !important;
+}
+
+html[data-theme="light"] .dark-surface-lock .bg-\[\#10182A\] {
+  background-color: #10182a !important;
+}
+
+html[data-theme="light"] .dark-surface-lock .bg-\[\#151C2B\] {
+  background-color: #151c2b !important;
+}
+
+html[data-theme="light"] .dark-surface-lock .border-\[\#303644\] {
+  border-color: #303644 !important;
+}
+
+html[data-theme="light"] .dark-surface-lock .text-\[\#F27C72\] {
+  color: #f27c72 !important;
+}
+

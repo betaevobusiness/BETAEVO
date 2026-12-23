@@ -45,7 +45,7 @@ export function ModelViewerModal({ open, onClose }: ModelViewerModalProps) {
         aria-hidden="true"
       />
 
-      <div className="relative z-10 flex h-[min(86svh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#303644] bg-[#080B12] text-[#F5EFE3] shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
+      <div className="dark-surface-lock relative z-10 flex h-[min(86svh,760px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#303644] bg-[#080B12] text-[#F5EFE3] shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
         <div className="flex items-start justify-between gap-4 border-b border-[#303644] bg-[#10182A] px-5 py-4 sm:px-6">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F27C72]">

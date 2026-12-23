@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Menu, Shield, ShoppingBag, User, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Menu,
+  Moon,
+  Shield,
+  ShoppingBag,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
 import { AppView } from '../types/app';
+import { ThemeMode } from '../utils/theme';
 import { BrandLockup } from './BrandMark';
 
 interface HeaderProps {
@@ -8,6 +18,8 @@ interface HeaderProps {
   cartCount: number;
   isLoggedIn: boolean;
   isAdmin?: boolean;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
   onNavigate: (view: AppView) => void;
   onOpenCart: () => void;
   onMenuOpenChange?: (open: boolean) => void;
@@ -29,6 +41,8 @@ export function Header({
   cartCount,
   isLoggedIn,
   isAdmin = false,
+  theme,
+  onToggleTheme,
   onNavigate,
   onOpenCart,
   onMenuOpenChange,
@@ -119,8 +133,30 @@ export function Header({
             })}
           </nav>
 
-          {/* Right: Login / Sign Up (public) OR Account / Shopping Bag (signed in) */}
+          {/* Right: Theme Toggle + Login / Sign Up (public) OR Account / Shopping Bag (signed in) */}
           <div className="flex shrink-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={
+                theme === 'dark'
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme'
+              }
+              title={
+                theme === 'dark'
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme'
+              }
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#303644] bg-[#10182A] text-[#F5EFE3] transition-colors hover:border-[#F27C72] hover:text-[#F27C72]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-[17px] w-[17px]" strokeWidth={1.85} />
+              ) : (
+                <Moon className="h-[17px] w-[17px]" strokeWidth={1.85} />
+              )}
+            </button>
+
             {!isLoggedIn ? (
               <>
                 <button
@@ -321,8 +357,24 @@ export function Header({
             )}
           </div>
 
-          <div className="mt-8 flex items-center justify-between text-xs text-[#A7ABB5]">
-            <span>BETAEVO Audio</span>
+          <div className="mt-8 flex items-center justify-between gap-4 text-xs text-[#A7ABB5]">
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="inline-flex items-center gap-2 rounded-lg border border-[#303644] bg-[#10182A] px-3 py-2 text-xs font-semibold text-[#F5EFE3] transition-colors hover:border-[#F27C72]"
+            >
+              {theme === 'dark' ? (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-[#F27C72]" />
+                  <span>Light Theme</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-[#F27C72]" />
+                  <span>Dark Theme</span>
+                </>
+              )}
+            </button>
             <span className="text-[#F5EFE3]/80">BETAEVO Buds</span>
           </div>
         </div>

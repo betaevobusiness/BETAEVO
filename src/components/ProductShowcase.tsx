@@ -18,6 +18,7 @@ import { ColourSelector } from './ColourSelector';
 import { MagneticButton } from './MotionPrimitives';
 import { ProductFeaturesAccordion } from './ProductFeaturesAccordion';
 import { ProductPhoto } from './ProductPhoto';
+import { ShareProductButton } from './ShareProductButton';
 
 const ProductReviewsSection = lazy(() =>
   import('./ProductReviewsSection').then((m) => ({
@@ -165,12 +166,21 @@ export function ProductShowcase({
           <div className="lg:col-span-5">
             <div className="rounded-2xl border border-[#303644] bg-[#151C2B] p-6 sm:p-8 lg:p-9">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#F27C72]">
-                  {BETAEVO_PRODUCT.category}
-                </p>
-                <span className="text-xs text-[#A7ABB5]">
-                  {selectedVariant.availabilityLabel}
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#F27C72]">
+                    {BETAEVO_PRODUCT.category}
+                  </p>
+                  <span className="text-xs text-[#A7ABB5]">
+                    · {selectedVariant.availabilityLabel}
+                  </span>
+                </div>
+                <ShareProductButton
+                  variantId={selectedVariant.variantId}
+                  colourName={selectedVariant.colourName}
+                  priceLabel={formatInr(BETAEVO_PRODUCT.unitPrice)}
+                  surface="card"
+                  compact
+                />
               </div>
 
               <h2 className="font-display font-display-tracking mt-4 text-3xl font-extrabold leading-[1.06] text-[#F5EFE3] sm:text-4xl">

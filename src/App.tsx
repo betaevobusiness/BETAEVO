@@ -23,6 +23,12 @@ import {
   UserProfile,
 } from './types/app';
 import { scrollController } from './utils/scrollController';
+import {
+  applyTheme,
+  persistTheme,
+  readStoredTheme,
+  ThemeMode,
+} from './utils/theme';
 import type { AccountTab } from './components/AccountPortal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
@@ -177,8 +183,22 @@ function readInitialCart(): CartItem[] {
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home');
   const [accountTab, setAccountTab] = useState<AccountTab>('profile');
-  const [selectedVariantId, setSelectedVariantId] =
-    useState<ProductVariantId>(DEFAULT_VARIANT_ID);
+  const [theme, setTheme] = useState<ThemeMode>(() => readStoredTheme());
+  const [selectedVariantId, setSelectedVariantId] = useState<ProductVariantId>(
+    () => {
+      try {
+        const param = new URLSearchParams(window.location.search)
+          .get('colour')
+          ?.toLowerCase();
+        if (param === 'black' || param === 'white-chrome') {
+          return param;
+        }
+      } catch {
+        // Ignore URL parsing errors
+      }
+      return DEFAULT_VARIANT_ID;
+    },
+  );
   const [returnToCheckout, setReturnToCheckout] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -189,6 +209,15 @@ export default function App() {
     useState<StoreSettingsRecord>(DEFAULT_SETTINGS);
   const [cartItems, setCartItems] = useState<CartItem[]>(() => readInitialCart());
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    applyTheme(theme);
+    persistTheme(theme);
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   useEffect(() => {
     const unsubscribe = authService.subscribeToAuth((user) => {
@@ -452,6 +481,8 @@ export default function App() {
           cartCount={cartCount}
           isLoggedIn={Boolean(currentUser)}
           isAdmin={Boolean(currentUser?.isAdmin)}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           onNavigate={handleNavigate}
           onOpenCart={() => setCartOpen(true)}
           onMenuOpenChange={setMenuOpen}
