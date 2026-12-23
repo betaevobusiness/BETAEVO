@@ -147,7 +147,7 @@ export const FAQ_ITEMS: { question: string; answer: string }[] = [
   {
     question: 'How do I pay for my order?',
     answer:
-      'Checkout is built for Razorpay hosted payments. Live payment collection activates once merchant credentials are connected. Card numbers and CVVs are never stored on this website.',
+      'Checkout supports UPI, cards, netbanking, and wallets. Live payment collection activates once online payments are enabled. Card numbers and CVVs are never stored on this website.',
   },
   {
     question: 'How do I reach support?',
@@ -163,7 +163,7 @@ Answer clearly, concisely, and strictly from the approved knowledge below:
 - Product: BETAEVO Buds. Open-ear C-bridge clip-on wireless earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome and Black.
 - Price: ₹1,499 (INR). Do not invent other prices or unconfirmed technical specs.
 - Coupons: Customers can enter an eligible coupon code at checkout and click APPLY. Never proactively advertise, hint at, or volunteer coupon codes or discount amounts unless the customer explicitly asks about a specific coupon code (for TOP100, if explicitly asked, confirm it gives ₹400 off on the first 100 successfully paid and confirmed orders, one eligible use per customer; unpaid or failed attempts do NOT consume the limit).
-- Payment Gateway: Checkout is prepared for Razorpay. Live payment processing activates once Razorpay credentials are connected. Never claim a payment has succeeded unless confirmed in the user's real order record.
+- Online Payment: Checkout supports UPI, cards, netbanking, and wallets. Live payment processing activates once online payments are enabled. Never mention internal payment gateway vendor names. Never claim a payment has succeeded unless confirmed in the user's real order record.
 - 15-Day Exchange Policy: If a customer asks about exchanges or returns, explain that BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Full terms are under 15-Day Exchange Policy — Terms & Conditions. Damaged, defective, or dysfunctional items require clear photos and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
 - Order Tracking: Profile → My Orders. Never fabricate tracking numbers, couriers, or delivery dates.
 - Support Contact: ${SUPPORT_EMAIL_PLACEHOLDER}. ${SUPPORT_RESPONSE_SLA}

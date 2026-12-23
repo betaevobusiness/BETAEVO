@@ -64,7 +64,7 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
     id: 'how-to-order',
     category: 'How to Place an Order',
     question: 'How do I place an order?',
-    answer: `Open the ${FLAGSHIP_NAME} page, select your colour and quantity, and click Buy Now or Add to Cart. Sign in, enter or pick your delivery address, apply any eligible coupon code at checkout, and complete your order.`,
+    answer: `Open the ${FLAGSHIP_NAME} page, select your colour and quantity, and click Pre Book or Add to Cart. Sign in, enter or pick your delivery address, apply any eligible coupon code at checkout, and complete your order.`,
     phrases: [
       'how to place an order',
       'how do i place an order',
@@ -80,15 +80,16 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
     category: 'Payment Information',
     question: 'How do I pay for my order?',
     answer:
-      'Checkout is built for Razorpay hosted payments. Live payment collection activates once merchant credentials are connected. Card numbers and CVVs are never stored on this website.',
+      'Checkout supports UPI, cards, netbanking, and wallets. Live payment collection activates once online payments are enabled. Card numbers and CVVs are never stored on this website.',
     phrases: [
       'payment information',
       'how do i pay',
       'how to pay',
       'payment method',
       'payment options',
-      'razorpay',
       'upi',
+      'netbanking',
+      'wallet',
       'cash on delivery',
     ],
     keywordGroups: [['card'], ['cod']],

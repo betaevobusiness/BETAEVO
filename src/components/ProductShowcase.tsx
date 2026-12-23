@@ -247,7 +247,7 @@ export function ProductShowcase({
                   onClick={() => onBuyNow(quantity, selectedVariantId)}
                   className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-[#F27C72] px-6 text-xs font-semibold uppercase tracking-[0.12em] text-[#080B12] hover:bg-[#E56A60]"
                 >
-                  BUY NOW
+                  PRE BOOK
                 </MagneticButton>
                 <button
                   type="button"

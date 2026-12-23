@@ -7,31 +7,41 @@ import {
   SUPPORT_EMAIL_PLACEHOLDER,
   TOP100_COUPON,
 } from '../config/commerce';
-import { PaymentMethodId, ServiceResult } from '../types/app';
+import { ServiceResult } from '../types/app';
 import { authService } from './authService';
 
-export interface PaymentGatewayOption {
-  id: PaymentMethodId;
+export type CheckoutPaymentOptionId =
+  | 'upi'
+  | 'card'
+  | 'netbanking'
+  | 'wallets';
+
+export interface CheckoutPaymentOption {
+  id: CheckoutPaymentOptionId;
   label: string;
   description: string;
 }
 
-export const PAYMENT_GATEWAYS: PaymentGatewayOption[] = [
+export const CHECKOUT_PAYMENT_OPTIONS: CheckoutPaymentOption[] = [
   {
-    id: 'razorpay',
-    label: 'Razorpay',
-    description:
-      'Primary planned gateway — UPI, cards, netbanking & wallets (integration pending)',
+    id: 'upi',
+    label: 'UPI',
+    description: 'Google Pay, PhonePe, Paytm, BHIM & other UPI apps',
   },
   {
-    id: 'stripe',
-    label: 'Stripe',
-    description: 'Alternative hosted global checkout (pending activation)',
+    id: 'card',
+    label: 'Credit / Debit Card',
+    description: 'Visa, Mastercard, RuPay & Maestro cards',
   },
   {
-    id: 'cashfree',
-    label: 'Cashfree',
-    description: 'Alternative hosted domestic checkout (pending activation)',
+    id: 'netbanking',
+    label: 'Netbanking',
+    description: 'Pay directly through major Indian banks',
+  },
+  {
+    id: 'wallets',
+    label: 'Wallets',
+    description: 'Popular digital wallets',
   },
 ];
 
@@ -213,7 +223,7 @@ export const paymentService = {
           ok: false,
           configured: false,
           message:
-            'Razorpay payment gateway integration is pending activation. Your order has been saved with Pending Payment status; no payment was collected.',
+            'Online payment collection is pending activation. Your order has been saved with Pending Payment status; no payment was collected.',
         };
       }
       const data = (await res.json().catch(() => ({}))) as Partial<ServiceResult>;
@@ -221,15 +231,14 @@ export const paymentService = {
         ok: Boolean(res.ok && data.ok),
         configured: Boolean(data.configured),
         message:
-          data.message ||
-          'Razorpay payment gateway integration is pending activation.',
+          data.message || 'Online payment integration is pending activation.',
       };
     } catch {
       return {
         ok: false,
         configured: false,
         message:
-          'Razorpay payment gateway integration is pending activation. Your order has been saved with Pending Payment status; no payment was collected.',
+          'Online payment collection is pending activation. Your order has been saved with Pending Payment status; no payment was collected.',
       };
     }
   },

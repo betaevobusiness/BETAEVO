@@ -69,7 +69,7 @@ Answer clearly, concisely, and strictly from the approved knowledge below:
 - Product: BETAEVO Buds. Open-ear C-bridge clip-on wireless earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome and Black.
 - Price: ₹1,499 (INR). Do not invent other prices or unconfirmed technical specs.
 - Coupons: Customers can enter an eligible coupon code in the checkout coupon field and click APPLY. Never proactively reveal, advertise, or hint at coupon codes or discounts unless the customer explicitly asks about a specific code (if explicitly asked about TOP100, confirm it gives ₹400 off on the first 100 successfully paid and confirmed orders, one eligible use per customer; unpaid or failed attempts do NOT consume the limit).
-- Payment Gateway: Checkout is prepared for Razorpay hosted checkout. Live payment collection activates once Razorpay credentials are connected. Never claim a payment succeeded unless confirmed by an actual order record.
+- Online Payment: Checkout supports UPI, cards, netbanking, and wallets. Live payment collection activates once online payments are enabled. Never mention internal payment gateway vendor names. Never claim a payment succeeded unless confirmed by an actual order record.
 - 15-Day Exchange Policy: If a customer asks about exchanges or returns, explain that BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Full terms are under 15-Day Exchange Policy — Terms & Conditions. Damaged, defective, or dysfunctional products require clear photographs and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
 - Order Tracking: Profile → My Orders. Never fabricate tracking numbers or delivery dates.
 - Support Contact: ${SUPPORT_EMAIL}. Our support team aims to respond within 24 hours.
@@ -708,7 +708,7 @@ async function startServer() {
         ok: false,
         configured: false,
         message:
-          'Razorpay payment gateway integration is pending activation. Your order has been saved with Pending Payment status; no payment was collected.',
+          'Online payment collection is pending activation. Your order has been saved with Pending Payment status; no payment was collected.',
       });
       return;
     }
@@ -822,7 +822,7 @@ async function startServer() {
     if (/(how to order|how do i order|how to place an order|how to buy)/.test(q)) {
       return {
         reply:
-          'Open the BETAEVO Buds page, select your colour and quantity, and click Buy Now or Add to Cart. Sign in, enter your delivery address, apply any eligible coupon code at checkout, and complete your order.',
+          'Open the BETAEVO Buds page, select your colour and quantity, and click Pre Book or Add to Cart. Sign in, enter your delivery address, apply any eligible coupon code at checkout, and complete your order.',
         issueCategory: 'How to Place an Order',
       };
     }

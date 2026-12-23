@@ -24,8 +24,9 @@ import {
 } from '../data/product';
 import { commerceService } from '../services/commerceService';
 import {
+  CHECKOUT_PAYMENT_OPTIONS,
+  CheckoutPaymentOptionId,
   CheckoutPriceCalculation,
-  PAYMENT_GATEWAYS,
   paymentService,
 } from '../services/paymentService';
 import {
@@ -80,8 +81,9 @@ export function CheckoutView({
   const [couponBusy, setCouponBusy] = useState(false);
   const skipNextAutoRecomputeRef = useRef(false);
 
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethodId>('razorpay');
+  const paymentMethod: PaymentMethodId = 'razorpay';
+  const [selectedPayOption, setSelectedPayOption] =
+    useState<CheckoutPaymentOptionId>('upi');
   const [razorpayConfigured, setRazorpayConfigured] = useState(false);
 
   const [busy, setBusy] = useState(false);
@@ -346,7 +348,7 @@ export function CheckoutView({
 
           <div className="mt-5 rounded-xl border border-[#F27C72]/40 bg-[#F27C72]/10 p-4 text-xs leading-relaxed text-[#F5EFE3]">
             <p className="font-semibold text-[#F27C72]">
-              Razorpay Payment Pending Activation
+              Payment Pending Activation
             </p>
             <p className="mt-1 text-[#A7ABB5]">
               {confirmedOrder.gatewayMessage} No charge has been processed, and any applied coupon discount is reserved only after confirmed payment.
@@ -516,7 +518,7 @@ export function CheckoutView({
             Complete Your Order
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#A7ABB5]">
-            No card numbers or CVVs are collected on this website. Hosted Razorpay payment activation is pending.
+            No card numbers or CVVs are collected on this website. Online payment activation is pending.
           </p>
         </div>
 
@@ -682,26 +684,26 @@ export function CheckoutView({
               )}
             </div>
 
-            {/* Hosted Payment Gateway Selector */}
+            {/* Payment Method Selector */}
             <div className="rounded-2xl border border-[#303644] bg-[#151C2B] p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <Lock className="h-4 w-4 text-[#F27C72]" />
                   <h2 className="font-display text-lg font-bold text-[#F5EFE3]">
-                    Hosted Payment Gateway
+                    Payment Method
                   </h2>
                 </div>
                 <span className="rounded-full border border-[#F27C72]/40 bg-[#F27C72]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#F27C72]">
-                  {razorpayConfigured ? 'Razorpay Ready' : 'Pending Activation'}
+                  {razorpayConfigured ? 'Ready' : 'Pending Activation'}
                 </span>
               </div>
 
               <div className="mt-5 space-y-3">
-                {PAYMENT_GATEWAYS.map((gw) => {
-                  const selected = paymentMethod === gw.id;
+                {CHECKOUT_PAYMENT_OPTIONS.map((option) => {
+                  const selected = selectedPayOption === option.id;
                   return (
                     <label
-                      key={gw.id}
+                      key={option.id}
                       className={`flex cursor-pointer items-start gap-3.5 rounded-xl border p-4 transition-colors ${
                         selected
                           ? 'border-[#F27C72] bg-[#10182A]'
@@ -710,18 +712,18 @@ export function CheckoutView({
                     >
                       <input
                         type="radio"
-                        name="paymentMethod"
-                        value={gw.id}
+                        name="paymentOption"
+                        value={option.id}
                         checked={selected}
-                        onChange={() => setPaymentMethod(gw.id)}
+                        onChange={() => setSelectedPayOption(option.id)}
                         className="mt-1 accent-[#F27C72]"
                       />
                       <div>
                         <p className="text-sm font-semibold text-[#F5EFE3]">
-                          {gw.label}
+                          {option.label}
                         </p>
                         <p className="mt-0.5 text-xs text-[#A7ABB5]">
-                          {gw.description}
+                          {option.description}
                         </p>
                       </div>
                     </label>
@@ -898,12 +900,12 @@ export function CheckoutView({
                 className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F27C72] px-6 text-sm font-semibold text-[#080B12] transition-colors hover:bg-[#E56A60] disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {busy ? 'Creating Order…' : 'Place Order (Pending Razorpay)'}
+                {busy ? 'Creating Order…' : 'Pre Book Order'}
               </button>
 
               <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#A7ABB5]">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#F27C72]" />
-                <span>Zero live charges until Razorpay is activated</span>
+                <span>Zero live charges — online payment is not active yet</span>
               </p>
             </div>
           </div>
