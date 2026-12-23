@@ -6,13 +6,19 @@ import {
   FLAGSHIP_PRICE_INR,
   SUPPORT_EMAIL_PLACEHOLDER,
 } from './config/commerce';
-import { BETAEVO_PRODUCT } from './data/product';
+import {
+  BETAEVO_PRODUCT,
+  DEFAULT_VARIANT_ID,
+  getCartItemKey,
+  getProductVariant,
+} from './data/product';
 import { authService } from './services/authService';
 import { commerceService } from './services/commerceService';
 import {
   AppView,
   CartItem,
   PolicyDoc,
+  ProductVariantId,
   StoreSettingsRecord,
   UserProfile,
 } from './types/app';
@@ -118,28 +124,46 @@ function readInitialCart(): CartItem[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((entry) => entry && typeof entry.productId === 'string')
-      .map((entry) => ({
-        productId: entry.productId,
-        sku: typeof entry.sku === 'string' ? entry.sku : BETAEVO_PRODUCT.sku,
-        name: typeof entry.name === 'string' ? entry.name : BETAEVO_PRODUCT.name,
-        finishLabel:
-          typeof entry.finishLabel === 'string'
-            ? entry.finishLabel
-            : BETAEVO_PRODUCT.finishLabel,
-        unitPrice: FLAGSHIP_PRICE_INR,
-        pricePlaceholderLabel: BETAEVO_PRODUCT.pricePlaceholderLabel,
-        quantity: Math.min(
-          MAX_ITEM_QTY,
-          Math.max(1, Number(entry.quantity) || 1),
-        ),
-        imageSrc: typeof entry.imageSrc === 'string' ? entry.imageSrc : null,
-        imageKind:
-          entry.imageKind === 'earbuds-macro'
-            ? 'earbuds-macro'
-            : entry.imageKind === 'closed-case'
-              ? 'closed-case'
-              : 'open-case',
-      }));
+      .map((entry) => {
+        const inferredVariantId: ProductVariantId =
+          entry.variantId === 'black' ||
+          (typeof entry.finishLabel === 'string' &&
+            entry.finishLabel.toLowerCase().includes('black'))
+            ? 'black'
+            : DEFAULT_VARIANT_ID;
+        const variant = getProductVariant(inferredVariantId);
+        return {
+          productId: entry.productId,
+          variantId: variant.variantId,
+          colourName:
+            typeof entry.colourName === 'string' && entry.colourName.trim()
+              ? entry.colourName
+              : variant.colourName,
+          sku: typeof entry.sku === 'string' ? entry.sku : variant.sku,
+          name:
+            typeof entry.name === 'string' ? entry.name : BETAEVO_PRODUCT.name,
+          finishLabel:
+            typeof entry.finishLabel === 'string'
+              ? entry.finishLabel
+              : variant.finishLabel,
+          unitPrice: FLAGSHIP_PRICE_INR,
+          pricePlaceholderLabel: BETAEVO_PRODUCT.pricePlaceholderLabel,
+          quantity: Math.min(
+            MAX_ITEM_QTY,
+            Math.max(1, Number(entry.quantity) || 1),
+          ),
+          imageSrc:
+            typeof entry.imageSrc === 'string'
+              ? entry.imageSrc
+              : variant.thumbnailSrc,
+          imageKind:
+            entry.imageKind === 'earbuds-macro'
+              ? 'earbuds-macro'
+              : entry.imageKind === 'closed-case'
+                ? 'closed-case'
+                : 'open-case',
+        };
+      });
   } catch {
     return [];
   }
@@ -148,6 +172,9 @@ function readInitialCart(): CartItem[] {
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home');
   const [accountTab, setAccountTab] = useState<AccountTab>('profile');
+  const [selectedVariantId, setSelectedVariantId] =
+    useState<ProductVariantId>(DEFAULT_VARIANT_ID);
+  const [returnToCheckout, setReturnToCheckout] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePolicy, setActivePolicy] = useState<PolicyDoc | null>(null);
@@ -197,6 +224,9 @@ export default function App() {
   }, [cartItems]);
 
   const handleNavigate = useCallback((view: AppView) => {
+    if (view !== 'login' && view !== 'signup' && view !== 'checkout') {
+      setReturnToCheckout(false);
+    }
     setActiveView(view);
     setCartOpen(false);
     setActivePolicy(null);
@@ -205,6 +235,26 @@ export default function App() {
     }
     scrollController.scrollToTop(true);
   }, []);
+
+  const handleRequestSignInForCheckout = useCallback(() => {
+    setReturnToCheckout(true);
+    setCartOpen(false);
+    setActivePolicy(null);
+    setActiveView('login');
+    scrollController.scrollToTop(true);
+  }, []);
+
+  const handleAuthSuccess = useCallback(() => {
+    setCartOpen(false);
+    setActivePolicy(null);
+    if (returnToCheckout) {
+      setReturnToCheckout(false);
+      setActiveView('checkout');
+    } else {
+      setActiveView('home');
+    }
+    scrollController.scrollToTop(true);
+  }, [returnToCheckout]);
 
   const handleOpenSupport = useCallback(() => {
     if (currentUser) {
@@ -217,62 +267,148 @@ export default function App() {
     }
   }, [currentUser]);
 
-  const addProductToCart = useCallback((qty: number) => {
-    const safeQty = Math.min(MAX_ITEM_QTY, Math.max(1, qty));
-    setCartItems((prev) => {
-      const existing = prev.find((i) => i.productId === BETAEVO_PRODUCT.id);
-      if (existing) {
-        return prev.map((i) =>
-          i.productId === BETAEVO_PRODUCT.id
-            ? { ...i, quantity: Math.min(MAX_ITEM_QTY, i.quantity + safeQty) }
-            : i,
-        );
-      }
-      return [
-        ...prev,
-        {
-          productId: BETAEVO_PRODUCT.id,
-          sku: BETAEVO_PRODUCT.sku,
-          name: BETAEVO_PRODUCT.name,
-          finishLabel: BETAEVO_PRODUCT.finishLabel,
-          unitPrice: FLAGSHIP_PRICE_INR,
-          pricePlaceholderLabel: BETAEVO_PRODUCT.pricePlaceholderLabel,
-          quantity: safeQty,
-          imageSrc: BETAEVO_PRODUCT.media[0].src,
-          imageKind: BETAEVO_PRODUCT.media[0].kind,
-        },
-      ];
-    });
-  }, []);
+  const addProductToCart = useCallback(
+    (qty: number, variantId?: ProductVariantId) => {
+      const safeQty = Math.min(MAX_ITEM_QTY, Math.max(1, qty));
+      const variant = getProductVariant(variantId ?? selectedVariantId);
+      const targetKey = getCartItemKey({
+        productId: BETAEVO_PRODUCT.id,
+        variantId: variant.variantId,
+      });
+      setCartItems((prev) => {
+        const existing = prev.find((i) => getCartItemKey(i) === targetKey);
+        if (existing) {
+          return prev.map((i) =>
+            getCartItemKey(i) === targetKey
+              ? {
+                  ...i,
+                  quantity: Math.min(MAX_ITEM_QTY, i.quantity + safeQty),
+                }
+              : i,
+          );
+        }
+        return [
+          ...prev,
+          {
+            productId: BETAEVO_PRODUCT.id,
+            variantId: variant.variantId,
+            colourName: variant.colourName,
+            sku: variant.sku,
+            name: BETAEVO_PRODUCT.name,
+            finishLabel: variant.finishLabel,
+            unitPrice: FLAGSHIP_PRICE_INR,
+            pricePlaceholderLabel: BETAEVO_PRODUCT.pricePlaceholderLabel,
+            quantity: safeQty,
+            imageSrc: variant.thumbnailSrc,
+            imageKind: variant.media[0]?.kind || 'open-case',
+          },
+        ];
+      });
+    },
+    [selectedVariantId],
+  );
 
   const handleAddToCart = useCallback(
-    (qty: number) => {
-      addProductToCart(qty);
+    (qty: number, variantId?: ProductVariantId) => {
+      const resolvedVariantId = variantId ?? selectedVariantId;
+      setSelectedVariantId(resolvedVariantId);
+      addProductToCart(qty, resolvedVariantId);
       setCartOpen(true);
     },
-    [addProductToCart],
+    [addProductToCart, selectedVariantId],
   );
 
   const handleBuyNow = useCallback(
-    (qty: number) => {
-      addProductToCart(qty);
-      handleNavigate('checkout');
+    (qty: number, variantId?: ProductVariantId) => {
+      const resolvedVariantId = variantId ?? selectedVariantId;
+      setSelectedVariantId(resolvedVariantId);
+      addProductToCart(qty, resolvedVariantId);
+      setCartOpen(false);
+      setActivePolicy(null);
+      if (!currentUser) {
+        setReturnToCheckout(true);
+        setActiveView('login');
+      } else {
+        setReturnToCheckout(false);
+        setActiveView('checkout');
+      }
+      scrollController.scrollToTop(true);
     },
-    [addProductToCart, handleNavigate],
+    [addProductToCart, currentUser, selectedVariantId],
   );
 
-  const handleUpdateQty = useCallback((productId: string, nextQty: number) => {
-    const clamped = Math.min(MAX_ITEM_QTY, Math.max(1, nextQty));
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.productId === productId ? { ...item, quantity: clamped } : item,
-      ),
-    );
-  }, []);
+  const handleUpdateQty = useCallback(
+    (productId: string, variantId: ProductVariantId, nextQty: number) => {
+      const clamped = Math.min(MAX_ITEM_QTY, Math.max(1, nextQty));
+      const targetKey = getCartItemKey({ productId, variantId });
+      setCartItems((prev) =>
+        prev.map((item) =>
+          getCartItemKey(item) === targetKey
+            ? { ...item, quantity: clamped }
+            : item,
+        ),
+      );
+    },
+    [],
+  );
 
-  const handleRemoveItem = useCallback((productId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.productId !== productId));
-  }, []);
+  const handleChangeItemVariant = useCallback(
+    (
+      productId: string,
+      fromVariantId: ProductVariantId,
+      toVariantId: ProductVariantId,
+    ) => {
+      if (fromVariantId === toVariantId) return;
+      const fromKey = getCartItemKey({ productId, variantId: fromVariantId });
+      const toKey = getCartItemKey({ productId, variantId: toVariantId });
+      const nextVariant = getProductVariant(toVariantId);
+
+      setCartItems((prev) => {
+        const source = prev.find((i) => getCartItemKey(i) === fromKey);
+        if (!source) return prev;
+        const target = prev.find((i) => getCartItemKey(i) === toKey);
+        if (target) {
+          return prev
+            .filter((i) => getCartItemKey(i) !== fromKey)
+            .map((i) =>
+              getCartItemKey(i) === toKey
+                ? {
+                    ...i,
+                    quantity: Math.min(
+                      MAX_ITEM_QTY,
+                      i.quantity + source.quantity,
+                    ),
+                  }
+                : i,
+            );
+        }
+        return prev.map((i) =>
+          getCartItemKey(i) === fromKey
+            ? {
+                ...i,
+                variantId: nextVariant.variantId,
+                colourName: nextVariant.colourName,
+                finishLabel: nextVariant.finishLabel,
+                sku: nextVariant.sku,
+                imageSrc: nextVariant.thumbnailSrc,
+                imageKind: nextVariant.media[0]?.kind || 'open-case',
+              }
+            : i,
+        );
+      });
+    },
+    [],
+  );
+
+  const handleRemoveItem = useCallback(
+    (productId: string, variantId: ProductVariantId) => {
+      const targetKey = getCartItemKey({ productId, variantId });
+      setCartItems((prev) =>
+        prev.filter((item) => getCartItemKey(item) !== targetKey),
+      );
+    },
+    [],
+  );
 
   const handleOrderCreated = useCallback(() => {
     setCartItems([]);
@@ -280,6 +416,7 @@ export default function App() {
 
   const handleSignOut = useCallback(async () => {
     await authService.signOut();
+    setReturnToCheckout(false);
     setCartOpen(false);
     setActivePolicy(null);
     setMenuOpen(false);
@@ -313,18 +450,28 @@ export default function App() {
             (!currentUser ? (
               <PublicLandingPage
                 ready
+                selectedVariantId={selectedVariantId}
+                onSelectVariant={setSelectedVariantId}
+                onAddToCart={handleAddToCart}
+                onBuyNow={handleBuyNow}
                 onNavigate={handleNavigate}
                 onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
               />
             ) : (
               <Suspense fallback={<ViewFallback />}>
-                <HeroSection ready onNavigate={handleNavigate} />
+                <HeroSection
+                  ready
+                  selectedVariantId={selectedVariantId}
+                  onNavigate={handleNavigate}
+                />
                 <ProductBenefitsSection
                   bgClass="bg-[#080B12]"
                   cardBgClass="bg-[#151C2B]"
                 />
                 <ProductShowcase
                   currentUser={currentUser}
+                  selectedVariantId={selectedVariantId}
+                  onSelectVariant={setSelectedVariantId}
                   onAddToCart={handleAddToCart}
                   onBuyNow={handleBuyNow}
                   onNavigate={handleNavigate}
@@ -332,6 +479,7 @@ export default function App() {
                 />
                 <MoreFromBetaevo
                   bgClass="bg-[#080B12]"
+                  selectedVariantId={selectedVariantId}
                   onNavigate={handleNavigate}
                 />
               </Suspense>
@@ -342,6 +490,7 @@ export default function App() {
               <MoreFromBetaevo
                 standalone
                 bgClass="bg-[#080B12]"
+                selectedVariantId={selectedVariantId}
                 onNavigate={handleNavigate}
               />
             </Suspense>
@@ -352,6 +501,8 @@ export default function App() {
               <ProductShowcase
                 standalone
                 currentUser={currentUser}
+                selectedVariantId={selectedVariantId}
+                onSelectVariant={setSelectedVariantId}
                 onAddToCart={handleAddToCart}
                 onBuyNow={handleBuyNow}
                 onNavigate={handleNavigate}
@@ -398,6 +549,7 @@ export default function App() {
                 currentUser={currentUser}
                 cartCount={cartCount}
                 onNavigate={handleNavigate}
+                onAuthSuccess={handleAuthSuccess}
                 onSignOut={handleSignOut}
               />
             </Suspense>
@@ -410,6 +562,7 @@ export default function App() {
                 currentUser={currentUser}
                 storeSettings={storeSettings}
                 onNavigate={handleNavigate}
+                onRequireSignIn={handleRequestSignInForCheckout}
                 onOrderCreated={handleOrderCreated}
                 onOpenExchangePolicy={() => setExchangePolicyOpen(true)}
               />
@@ -443,6 +596,7 @@ export default function App() {
               items={cartItems}
               onClose={() => setCartOpen(false)}
               onUpdateQty={handleUpdateQty}
+              onChangeItemVariant={handleChangeItemVariant}
               onRemoveItem={handleRemoveItem}
               onNavigate={handleNavigate}
             />

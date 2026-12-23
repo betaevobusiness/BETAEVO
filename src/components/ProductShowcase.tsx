@@ -1,17 +1,22 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
   Minus,
   Plus,
-  RefreshCcw,
   ShoppingBag,
   Tag,
 } from 'lucide-react';
 import { formatInr, TOP100_COUPON } from '../config/commerce';
-import { BETAEVO_PRODUCT } from '../data/product';
+import {
+  BETAEVO_PRODUCT,
+  getProductVariant,
+  PRODUCT_VARIANTS,
+} from '../data/product';
 import { commerceService } from '../services/commerceService';
-import { AppView, UserProfile } from '../types/app';
+import { AppView, ProductVariantId, UserProfile } from '../types/app';
+import { ColourSelector } from './ColourSelector';
+import { ExchangeNotice } from './ExchangeNotice';
 import { MagneticButton } from './MotionPrimitives';
 import { ProductFeaturesAccordion } from './ProductFeaturesAccordion';
 import { ProductPhoto } from './ProductPhoto';
@@ -25,8 +30,10 @@ const ProductReviewsSection = lazy(() =>
 interface ProductShowcaseProps {
   standalone?: boolean;
   currentUser?: UserProfile | null;
-  onAddToCart: (qty: number) => void;
-  onBuyNow: (qty: number) => void;
+  selectedVariantId: ProductVariantId;
+  onSelectVariant: (variantId: ProductVariantId) => void;
+  onAddToCart: (qty: number, variantId: ProductVariantId) => void;
+  onBuyNow: (qty: number, variantId: ProductVariantId) => void;
   onNavigate: (view: AppView) => void;
   onOpenExchangePolicy?: () => void;
 }
@@ -34,6 +41,8 @@ interface ProductShowcaseProps {
 export function ProductShowcase({
   standalone = false,
   currentUser = null,
+  selectedVariantId,
+  onSelectVariant,
   onAddToCart,
   onBuyNow,
   onNavigate,
@@ -42,6 +51,12 @@ export function ProductShowcase({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [boxOpen, setBoxOpen] = useState(false);
+
+  const selectedVariant = getProductVariant(selectedVariantId);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [selectedVariantId]);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -87,7 +102,7 @@ export function ProductShowcase({
     }
   };
 
-  const media = BETAEVO_PRODUCT.media;
+  const media = selectedVariant.media;
   const activeMedia = media[selectedIndex] ?? media[0];
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -144,7 +159,13 @@ export function ProductShowcase({
                 />
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              <div
+                className={`mt-4 grid gap-3 sm:gap-4 ${
+                  media.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-2 sm:grid-cols-4'
+                }`}
+              >
                 {media.map((item, idx) => {
                   const isActive = idx === selectedIndex;
                   return (
@@ -152,7 +173,7 @@ export function ProductShowcase({
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedIndex(idx)}
-                      aria-label={`View ${item.label}`}
+                      aria-label={`View ${item.label} (${selectedVariant.colourName})`}
                       aria-pressed={isActive}
                       className={`group flex flex-col overflow-hidden rounded-xl border bg-[#151C2B] text-left transition-colors ${
                         isActive
@@ -190,7 +211,7 @@ export function ProductShowcase({
                   {BETAEVO_PRODUCT.category}
                 </p>
                 <span className="font-mono text-xs text-[#A7ABB5] tabular-nums">
-                  {BETAEVO_PRODUCT.sku}
+                  {selectedVariant.sku}
                 </span>
               </div>
 
@@ -199,7 +220,7 @@ export function ProductShowcase({
               </h2>
 
               <p className="mt-4 text-sm leading-relaxed text-[#A7ABB5] sm:text-[15px]">
-                {BETAEVO_PRODUCT.tagline}
+                {selectedVariant.tagline}
               </p>
 
               {/* Price, Availability & 15-Day Exchange */}
@@ -208,31 +229,22 @@ export function ProductShowcase({
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#A7ABB5]">
                     Price
                   </span>
-                  <span className="font-display text-2xl font-bold text-[#F5EFE3] tabular-nums">
+                  <span className="font-display text-2xl font-bold text-[#F5EFE3] tabular-nums sm:text-3xl">
                     {formatInr(BETAEVO_PRODUCT.unitPrice)}
                   </span>
                 </div>
                 <div className="mt-2.5 flex items-baseline justify-between gap-4 text-xs text-[#A7ABB5]">
                   <span>Status</span>
                   <span className="text-[#F5EFE3]">
-                    {BETAEVO_PRODUCT.availabilityLabel}
+                    {selectedVariant.availabilityLabel}
                   </span>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#303644]/80 bg-[#080B12]/70 px-3.5 py-2.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[#F5EFE3]">
-                    <RefreshCcw className="h-3.5 w-3.5 text-[#F27C72]" />
-                    15-Day Exchange Available
-                  </span>
-                  {onOpenExchangePolicy && (
-                    <button
-                      type="button"
-                      onClick={onOpenExchangePolicy}
-                      className="font-medium text-[#F27C72] underline underline-offset-4 transition hover:opacity-80"
-                    >
-                      View Exchange Policy &amp; Terms
-                    </button>
-                  )}
-                </div>
+                <ExchangeNotice
+                  onClick={onOpenExchangePolicy}
+                  surface="card"
+                  compact
+                  className="mt-3.5"
+                />
 
                 {/* Coupon Checker */}
                 <div className="mt-3">
@@ -273,32 +285,14 @@ export function ProductShowcase({
                 </div>
               </div>
 
-              {/* Finish */}
-              <div className="mt-6">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold uppercase tracking-[0.14em] text-[#A7ABB5]">
-                    Finish
-                  </span>
-                  <span className="font-medium text-[#F5EFE3]">
-                    {BETAEVO_PRODUCT.finishLabel}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-center gap-3">
-                  {BETAEVO_PRODUCT.finishSwatches.map((swatch) => (
-                    <span
-                      key={swatch.label}
-                      className="inline-flex items-center gap-2 rounded-lg border border-[#303644] bg-[#080B12] px-3 py-2 text-xs text-[#F5EFE3]"
-                    >
-                      <span
-                        className="h-3.5 w-3.5 rounded-full border border-[#303644]"
-                        style={{ backgroundColor: swatch.colorHex }}
-                        aria-hidden="true"
-                      />
-                      <span>{swatch.label}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
+              {/* Colour selection */}
+              <ColourSelector
+                variants={PRODUCT_VARIANTS}
+                selectedVariantId={selectedVariantId}
+                onSelect={onSelectVariant}
+                surface="card"
+                className="mt-6"
+              />
 
               {/* Collapsible Features & Specifications */}
               <ProductFeaturesAccordion
@@ -339,18 +333,18 @@ export function ProductShowcase({
               <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <MagneticButton
                   type="button"
-                  onClick={() => onAddToCart(quantity)}
-                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#F27C72] px-6 text-sm font-semibold text-[#080B12] hover:bg-[#E56A60]"
+                  onClick={() => onBuyNow(quantity, selectedVariantId)}
+                  className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-[#F27C72] px-6 text-xs font-semibold uppercase tracking-[0.12em] text-[#080B12] hover:bg-[#E56A60]"
                 >
-                  <ShoppingBag className="h-4 w-4" strokeWidth={2} />
-                  <span>Add to Cart</span>
+                  BUY NOW
                 </MagneticButton>
                 <button
                   type="button"
-                  onClick={() => onBuyNow(quantity)}
-                  className="inline-flex h-12 flex-1 items-center justify-center rounded-xl border border-[#F5EFE3]/35 bg-transparent px-6 text-sm font-semibold text-[#F5EFE3] transition-colors hover:border-[#F5EFE3] hover:bg-[#10182A]"
+                  onClick={() => onAddToCart(quantity, selectedVariantId)}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#F5EFE3]/35 bg-[#080B12]/40 px-6 text-xs font-semibold uppercase tracking-[0.12em] text-[#F5EFE3] transition-colors hover:border-[#F5EFE3] hover:bg-[#10182A]"
                 >
-                  Buy Now
+                  <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  <span>ADD TO CART</span>
                 </button>
               </div>
 
@@ -375,7 +369,10 @@ export function ProductShowcase({
                 </button>
                 {boxOpen && (
                   <ul className="space-y-2 border-t border-[#303644]/70 pb-5 pt-4 text-xs text-[#A7ABB5]">
-                    {BETAEVO_PRODUCT.inTheBox.map((line) => (
+                    {[
+                      'BETAEVO Wireless Earbuds (Left & Right)',
+                      selectedVariant.inTheBoxFinishLine,
+                    ].map((line) => (
                       <li key={line} className="flex items-start gap-2.5">
                         <span
                           className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F27C72]"

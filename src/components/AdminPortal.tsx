@@ -32,6 +32,7 @@ import {
   TICKET_STATUS_LIST,
   TOP100_COUPON,
 } from '../config/commerce';
+import { getOrderItemColour, getOrderItemImage } from '../data/product';
 import { commerceService } from '../services/commerceService';
 import { paymentService, PublicCommerceConfig } from '../services/paymentService';
 import {
@@ -52,6 +53,7 @@ import {
   UserProfile,
 } from '../types/app';
 import { EvidenceViewerModal } from './EvidenceViewerModal';
+import { ProductPhoto } from './ProductPhoto';
 
 type AdminSection =
   | 'dashboard'
@@ -730,7 +732,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           filteredOrders.map((o) => (
                             <tr key={o.id} className="hover:bg-[#151C2B]/50">
                               <td className="px-4 py-3 font-mono font-medium text-[#F5EFE3]">
-                                {o.id}
+                                <span className="block">{o.id}</span>
+                                <span className="mt-0.5 block font-sans text-[11px] font-normal text-[#A7ABB5]">
+                                  {o.items
+                                    .map(
+                                      (item) =>
+                                        `${getOrderItemColour(item)} × ${item.quantity}`,
+                                    )
+                                    .join(', ')}
+                                </span>
                               </td>
                               <td className="px-4 py-3">
                                 <p className="text-[#F5EFE3]">{o.customerName}</p>
@@ -1357,6 +1367,47 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               </button>
             </div>
             <div className="space-y-4 overflow-y-auto px-6 py-5 text-xs">
+              <div className="rounded-xl border border-[#303644] bg-[#080B12]/60 p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
+                  Ordered Item{selectedOrder.items.length > 1 ? 's' : ''}
+                </p>
+                <ul className="mt-3 divide-y divide-[#303644]/70">
+                  {selectedOrder.items.map((item, idx) => {
+                    const colour = getOrderItemColour(item);
+                    return (
+                      <li
+                        key={`${item.productId}-${item.variantId || colour}-${idx}`}
+                        className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="h-12 w-14 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#151C2B]">
+                          <ProductPhoto
+                            src={getOrderItemImage(item)}
+                            kind="open-case"
+                            alt={`${item.name} — ${colour}`}
+                            imgClassName="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-xs font-semibold text-[#F5EFE3]">
+                            {item.name}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[#A7ABB5]">
+                            Colour:{' '}
+                            <span className="font-medium text-[#F5EFE3]">
+                              {colour}
+                            </span>{' '}
+                            · SKU <span className="font-mono">{item.sku}</span> · Qty{' '}
+                            {item.quantity} · {formatInr(item.unitPriceInr)} each
+                          </p>
+                        </div>
+                        <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
+                          {formatInr(item.unitPriceInr * item.quantity)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
               <div className="rounded-xl border border-[#303644] bg-[#080B12]/60 p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
                   Immutable Delivery Address

@@ -1,8 +1,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, RefreshCcw } from 'lucide-react';
+import { ArrowDown, ArrowRight, ShoppingBag } from 'lucide-react';
 import { formatInr } from '../config/commerce';
-import { BETAEVO_PRODUCT, OPEN_CASE_PHOTO_URL } from '../data/product';
-import { AppView } from '../types/app';
+import {
+  BETAEVO_PRODUCT,
+  getProductVariant,
+  OPEN_CASE_PHOTO_URL,
+  PRODUCT_VARIANTS,
+} from '../data/product';
+import { AppView, ProductVariantId } from '../types/app';
+import { ColourSelector } from './ColourSelector';
+import { ExchangeNotice } from './ExchangeNotice';
 import { LineReveal, MagneticButton } from './MotionPrimitives';
 import { MoreFromBetaevo } from './MoreFromBetaevo';
 import { ProductBenefitsSection } from './ProductBenefitsSection';
@@ -15,18 +22,35 @@ const Betaevo3DViewer = lazy(() =>
 
 interface PublicLandingPageProps {
   ready: boolean;
+  selectedVariantId: ProductVariantId;
+  onSelectVariant: (variantId: ProductVariantId) => void;
+  onAddToCart: (qty: number, variantId: ProductVariantId) => void;
+  onBuyNow: (qty: number, variantId: ProductVariantId) => void;
   onNavigate: (view: AppView) => void;
   onOpenExchangePolicy?: () => void;
 }
 
 export function PublicLandingPage({
   ready,
+  selectedVariantId,
+  onSelectVariant,
+  onAddToCart,
+  onBuyNow,
   onNavigate,
   onOpenExchangePolicy,
 }: PublicLandingPageProps) {
   const [selectedMediaIdx, setSelectedMediaIdx] = useState(0);
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedVariant = getProductVariant(selectedVariantId);
+  const variantMedia = selectedVariant.media;
+  const isBlack = selectedVariant.variantId === 'black';
+
+  // Reset gallery index cleanly whenever the customer switches colour
+  useEffect(() => {
+    setSelectedMediaIdx(0);
+  }, [selectedVariantId]);
 
   useEffect(() => {
     const prefersReduced =
@@ -65,8 +89,7 @@ export function PublicLandingPage({
     }
   };
 
-  const activeMedia =
-    BETAEVO_PRODUCT.media[selectedMediaIdx] ?? BETAEVO_PRODUCT.media[0];
+  const activeMedia = variantMedia[selectedMediaIdx] ?? variantMedia[0];
 
   return (
     <div className="bg-[#080B12] text-[#F5EFE3]">
@@ -78,7 +101,7 @@ export function PublicLandingPage({
             className="relative z-10 flex flex-col items-start lg:col-span-5"
           >
             <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#F27C72]">
-              BETAEVO · BE-001
+              BETAEVO · {selectedVariant.sku}
             </p>
 
             <h1 className="font-display font-display-tracking mt-5 text-[clamp(3rem,6.4vw,5.4rem)] font-extrabold leading-[0.96] text-[#F5EFE3]">
@@ -86,7 +109,7 @@ export function PublicLandingPage({
             </h1>
 
             <p className="mt-5 max-w-md text-sm leading-relaxed text-[#A7ABB5] sm:text-base">
-              {BETAEVO_PRODUCT.tagline}
+              {selectedVariant.tagline}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -113,21 +136,41 @@ export function PublicLandingPage({
             ref={heroStageRef}
             className="relative h-[48vh] max-h-[740px] w-full sm:h-[56vh] lg:col-span-7 lg:h-[76vh]"
           >
-            <Suspense
-              fallback={
-                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/50 bg-[#080B12]">
-                  <ProductPhoto
-                    src={OPEN_CASE_PHOTO_URL}
-                    kind="open-case"
-                    alt="BETAEVO Wireless Earbuds"
-                    priority
-                    imgClassName="h-full w-full object-cover"
-                  />
-                </div>
-              }
-            >
-              <Betaevo3DViewer playIntro={ready} />
-            </Suspense>
+            {isBlack ? (
+              <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/60 bg-[#080B12]">
+                <ProductPhoto
+                  key={selectedVariant.heroImageSrc}
+                  src={selectedVariant.heroImageSrc}
+                  kind="closed-case"
+                  alt="BETAEVO Wireless Earbuds in Black"
+                  priority
+                  imgClassName="h-full w-full object-cover"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/55 via-transparent to-transparent"
+                  aria-hidden="true"
+                />
+                <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
+                  Black Edition
+                </span>
+              </div>
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/50 bg-[#080B12]">
+                    <ProductPhoto
+                      src={OPEN_CASE_PHOTO_URL}
+                      kind="open-case"
+                      alt="BETAEVO Wireless Earbuds in White / Chrome"
+                      priority
+                      imgClassName="h-full w-full object-cover"
+                    />
+                  </div>
+                }
+              >
+                <Betaevo3DViewer playIntro={ready} />
+              </Suspense>
+            )}
           </div>
         </div>
 
@@ -137,7 +180,7 @@ export function PublicLandingPage({
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#A7ABB5]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>Pearl White &amp; Mirror Chrome</span>
+              <span>{selectedVariant.colourName}</span>
               <span aria-hidden="true" className="text-[#303644]">
                 ·
               </span>
@@ -161,7 +204,7 @@ export function PublicLandingPage({
         className="border-t border-[#303644]/60 bg-[#10182A] py-20 sm:py-28"
       >
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">
             <div className="lg:col-span-7">
               <div className="overflow-hidden rounded-2xl border border-[#303644] bg-[#080B12]">
                 <div className="aspect-[16/10] w-full">
@@ -175,15 +218,21 @@ export function PublicLandingPage({
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                {BETAEVO_PRODUCT.media.map((item, idx) => {
+              <div
+                className={`mt-4 grid gap-3 sm:gap-4 ${
+                  variantMedia.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-2 sm:grid-cols-4'
+                }`}
+              >
+                {variantMedia.map((item, idx) => {
                   const isActive = idx === selectedMediaIdx;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedMediaIdx(idx)}
-                      aria-label={`View ${item.label}`}
+                      aria-label={`View ${item.label} (${selectedVariant.colourName})`}
                       aria-pressed={isActive}
                       className={`group overflow-hidden rounded-xl border bg-[#151C2B] text-left transition-colors ${
                         isActive
@@ -200,7 +249,7 @@ export function PublicLandingPage({
                         />
                       </div>
                       <span
-                        className={`block px-3 py-2 text-xs font-semibold ${
+                        className={`block truncate px-3 py-2 text-xs font-semibold ${
                           isActive ? 'text-[#F27C72]' : 'text-[#A7ABB5]'
                         }`}
                       >
@@ -213,9 +262,12 @@ export function PublicLandingPage({
             </div>
 
             <div className="lg:col-span-5">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs text-[#F27C72] tabular-nums">
-                  {BETAEVO_PRODUCT.sku}
+                  {selectedVariant.sku}
+                </span>
+                <span className="text-xs text-[#A7ABB5]">
+                  {selectedVariant.availabilityLabel}
                 </span>
               </div>
 
@@ -224,24 +276,54 @@ export function PublicLandingPage({
               </h2>
 
               <p className="mt-4 text-sm leading-relaxed text-[#A7ABB5] sm:text-base">
-                {BETAEVO_PRODUCT.overview}
+                {selectedVariant.tagline}
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <p className="font-display text-3xl font-bold text-[#F5EFE3] tabular-nums">
+              {/* Price */}
+              <div className="mt-6 flex flex-wrap items-baseline gap-3">
+                <p className="font-display text-3xl font-bold text-[#F5EFE3] tabular-nums sm:text-4xl">
                   {formatInr(BETAEVO_PRODUCT.unitPrice)}
                 </p>
-                {onOpenExchangePolicy && (
-                  <button
-                    type="button"
-                    onClick={onOpenExchangePolicy}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#303644] bg-[#151C2B] px-3 py-1.5 text-xs font-medium text-[#A7ABB5] transition hover:border-[#F27C72]/50 hover:text-[#F5EFE3]"
-                  >
-                    <RefreshCcw className="h-3.5 w-3.5 text-[#F27C72]" />
-                    15-Day Exchange
-                  </button>
-                )}
+                <span className="text-xs text-[#A7ABB5]">
+                  Use <span className="font-mono text-[#F5EFE3]">TOP100</span> for ₹400 off
+                </span>
               </div>
+
+              {/* SELECT COLOUR */}
+              <ColourSelector
+                variants={PRODUCT_VARIANTS}
+                selectedVariantId={selectedVariantId}
+                onSelect={onSelectVariant}
+                surface="section"
+                className="mt-6 border-t border-[#303644] pt-6"
+              />
+
+              {/* Direct Purchase Buttons */}
+              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <MagneticButton
+                  type="button"
+                  onClick={() => onBuyNow(1, selectedVariantId)}
+                  className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#F27C72] px-6 text-xs font-semibold uppercase tracking-[0.12em] text-[#080B12] hover:bg-[#E56A60]"
+                >
+                  BUY NOW
+                </MagneticButton>
+
+                <button
+                  type="button"
+                  onClick={() => onAddToCart(1, selectedVariantId)}
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-[#F5EFE3]/35 bg-[#080B12]/40 px-5 text-xs font-semibold uppercase tracking-[0.12em] text-[#F5EFE3] transition-colors hover:border-[#F5EFE3] hover:bg-[#151C2B]"
+                >
+                  <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  <span>ADD TO CART</span>
+                </button>
+              </div>
+
+              {/* Prominent Clickable 15-Day Exchange Notice */}
+              <ExchangeNotice
+                onClick={onOpenExchangePolicy}
+                surface="section"
+                className="mt-4"
+              />
 
               <ProductFeaturesAccordion
                 features={BETAEVO_PRODUCT.featureSpecs}
@@ -249,39 +331,23 @@ export function PublicLandingPage({
                 className="mt-6"
               />
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <MagneticButton
+              <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-[#303644] pt-5">
+                <button
                   type="button"
                   onClick={() => onNavigate('product-detail')}
-                  className="group inline-flex h-12 items-center gap-2 rounded-xl bg-[#F27C72] px-7 text-sm font-semibold text-[#080B12] hover:bg-[#E56A60]"
+                  className="group inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
                 >
-                  <span>View Details</span>
-                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                </MagneticButton>
+                  <span>Full Product Details</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </button>
 
                 <button
                   type="button"
                   onClick={() => onNavigate('signup')}
-                  className="inline-flex h-12 items-center rounded-xl border border-[#F5EFE3]/35 bg-transparent px-6 text-sm font-semibold text-[#F5EFE3] transition-colors hover:border-[#F5EFE3] hover:bg-[#151C2B]"
+                  className="ml-auto text-xs font-medium text-[#A7ABB5] underline underline-offset-4 transition-colors hover:text-[#F5EFE3]"
                 >
                   Create Account
                 </button>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-[#303644] pt-6">
-                {BETAEVO_PRODUCT.finishSwatches.map((swatch) => (
-                  <span
-                    key={swatch.label}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#303644] bg-[#151C2B] px-3 py-1.5 text-xs text-[#F5EFE3]"
-                  >
-                    <span
-                      className="h-3 w-3 rounded-full border border-[#303644]"
-                      style={{ backgroundColor: swatch.colorHex }}
-                      aria-hidden="true"
-                    />
-                    <span>{swatch.label}</span>
-                  </span>
-                ))}
               </div>
             </div>
           </div>
@@ -293,7 +359,11 @@ export function PublicLandingPage({
         cardBgClass="bg-[#151C2B]"
       />
 
-      <MoreFromBetaevo bgClass="bg-[#10182A]" onNavigate={onNavigate} />
+      <MoreFromBetaevo
+        bgClass="bg-[#10182A]"
+        selectedVariantId={selectedVariantId}
+        onNavigate={onNavigate}
+      />
     </div>
   );
 }

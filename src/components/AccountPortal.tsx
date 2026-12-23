@@ -29,6 +29,7 @@ import {
   SUPPORT_EMAIL_PLACEHOLDER,
   SUPPORT_RESPONSE_SLA,
 } from '../config/commerce';
+import { getOrderItemColour, getOrderItemImage } from '../data/product';
 import { authService } from '../services/authService';
 import { commerceService } from '../services/commerceService';
 import {
@@ -42,6 +43,7 @@ import {
 } from '../types/app';
 import { EvidenceViewerModal } from './EvidenceViewerModal';
 import { ExchangeRequestModal } from './ExchangeRequestModal';
+import { ProductPhoto } from './ProductPhoto';
 import { SupportChatbot } from './SupportChatbot';
 
 export type AccountTab =
@@ -760,34 +762,53 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                   ) : (
                     orders.map((order) => {
                       const eligibility = isOrderExchangeEligible(order);
+                      const firstItem = order.items[0];
+                      const itemsSummary = order.items
+                        .map(
+                          (item) =>
+                            `${getOrderItemColour(item)} × ${item.quantity}`,
+                        )
+                        .join(' · ');
                       return (
                         <div
                           key={order.id}
                           className="rounded-2xl border border-[#303644] bg-[#10182A] p-5"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2.5">
-                                <span className="font-mono text-sm font-semibold text-[#F5EFE3]">
-                                  {order.id}
-                                </span>
-                                <span className="rounded-full border border-[#303644] bg-[#151C2B] px-2.5 py-0.5 text-[11px] font-medium text-[#F5EFE3]">
-                                  {order.orderStatus}
-                                </span>
-                                <span className="rounded-full border border-[#F27C72]/30 bg-[#F27C72]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#F27C72]">
-                                  Payment: {order.paymentStatus.replace(/_/g, ' ')}
-                                </span>
+                            <div className="flex items-start gap-3.5">
+                              <div className="hidden h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#151C2B] sm:block">
+                                <ProductPhoto
+                                  src={getOrderItemImage(firstItem)}
+                                  kind="open-case"
+                                  alt={`${firstItem?.name || 'BETAEVO Wireless Earbuds'} — ${getOrderItemColour(firstItem)}`}
+                                  imgClassName="h-full w-full object-cover"
+                                />
                               </div>
-                              <p className="mt-1.5 text-xs text-[#A7ABB5]">
-                                Placed on {formatDate(order.createdAt)} ·{' '}
-                                {order.items[0]?.name || 'BETAEVO Wireless Earbuds'} ×{' '}
-                                {order.items.reduce((s, i) => s + i.quantity, 0)}
-                              </p>
-                              {order.orderStatus === 'Delivered' && (
-                                <p className="mt-1 text-xs text-emerald-300">
-                                  {eligibility.reason}
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                  <span className="font-mono text-sm font-semibold text-[#F5EFE3]">
+                                    {order.id}
+                                  </span>
+                                  <span className="rounded-full border border-[#303644] bg-[#151C2B] px-2.5 py-0.5 text-[11px] font-medium text-[#F5EFE3]">
+                                    {order.orderStatus}
+                                  </span>
+                                  <span className="rounded-full border border-[#F27C72]/30 bg-[#F27C72]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#F27C72]">
+                                    Payment: {order.paymentStatus.replace(/_/g, ' ')}
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 text-xs text-[#A7ABB5]">
+                                  Placed on {formatDate(order.createdAt)} ·{' '}
+                                  {firstItem?.name || 'BETAEVO Wireless Earbuds'}
                                 </p>
-                              )}
+                                <p className="mt-0.5 text-xs text-[#F5EFE3]/90">
+                                  Colour: {itemsSummary}
+                                </p>
+                                {order.orderStatus === 'Delivered' && (
+                                  <p className="mt-1 text-xs text-emerald-300">
+                                    {eligibility.reason}
+                                  </p>
+                                )}
+                              </div>
                             </div>
 
                             <div className="text-right">
@@ -1482,6 +1503,48 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
               </button>
             </div>
             <div className="space-y-5 overflow-y-auto px-6 py-5 text-xs">
+              <div className="rounded-xl border border-[#303644] bg-[#080B12]/50 p-4">
+                <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
+                  Items Ordered
+                </p>
+                <ul className="mt-3 divide-y divide-[#303644]/70">
+                  {selectedOrder.items.map((item, idx) => {
+                    const colour = getOrderItemColour(item);
+                    return (
+                      <li
+                        key={`${item.productId}-${item.variantId || colour}-${idx}`}
+                        className="flex items-center gap-3.5 py-3 first:pt-0 last:pb-0"
+                      >
+                        <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#151C2B]">
+                          <ProductPhoto
+                            src={getOrderItemImage(item)}
+                            kind="open-case"
+                            alt={`${item.name} — ${colour}`}
+                            imgClassName="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display text-sm font-semibold text-[#F5EFE3]">
+                            {item.name}
+                          </p>
+                          <p className="mt-0.5 text-[#A7ABB5]">
+                            Colour:{' '}
+                            <span className="font-medium text-[#F5EFE3]">
+                              {colour}
+                            </span>{' '}
+                            · Qty {item.quantity} ·{' '}
+                            <span className="font-mono">{item.sku}</span>
+                          </p>
+                        </div>
+                        <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
+                          {formatInr(item.unitPriceInr * item.quantity)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-[#303644] bg-[#080B12]/50 p-4">
                   <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
@@ -1531,6 +1594,14 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
                           : 'Free'}
                       </span>
                     </div>
+                    {selectedOrder.taxInr > 0 && (
+                      <div className="flex justify-between">
+                        <span>Tax</span>
+                        <span className="font-mono text-[#F5EFE3]">
+                          {formatInr(selectedOrder.taxInr)}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between border-t border-[#303644] pt-1.5 font-semibold text-[#F5EFE3]">
                       <span>Total</span>
                       <span className="font-mono">

@@ -19,6 +19,7 @@ export type AppView =
 
 export type ProductStatus = 'AVAILABLE' | 'LAUNCHING_SOON';
 export type StudioPhotoKind = 'open-case' | 'closed-case' | 'earbuds-macro';
+export type ProductVariantId = 'white-chrome' | 'black';
 export type OrderStatus = (typeof ORDER_STATUS_LIST)[number];
 export type ExchangeStatus = (typeof EXCHANGE_STATUS_LIST)[number];
 export type TicketStatus = (typeof TICKET_STATUS_LIST)[number];
@@ -66,6 +67,21 @@ export interface ProductFeatureSpec {
   status: ProductFeatureSpecStatus;
 }
 
+export interface ProductVariant {
+  variantId: ProductVariantId;
+  colourName: string;
+  finishLabel: string;
+  sku: string;
+  swatchColors: string[];
+  thumbnailSrc: string;
+  heroImageSrc: string;
+  availabilityLabel: string;
+  media: ProductMediaItem[];
+  inTheBoxFinishLine: string;
+  caseFinishSpec: string;
+  tagline: string;
+}
+
 export interface BetaevoProduct {
   id: string;
   sku: string;
@@ -73,6 +89,8 @@ export interface BetaevoProduct {
   category: string;
   tagline: string;
   overview: string;
+  defaultVariantId: ProductVariantId;
+  variants: ProductVariant[];
   finishLabel: string;
   finishSwatches: { label: string; colorHex: string }[];
   unitPrice: number;
@@ -103,6 +121,8 @@ export interface CatalogItem {
 
 export interface CartItem {
   productId: string;
+  variantId: ProductVariantId;
+  colourName: string;
   sku: string;
   name: string;
   finishLabel: string;
@@ -148,6 +168,8 @@ export interface OrderTimelineEntry {
 
 export interface OrderItemSnapshot {
   productId: string;
+  variantId?: ProductVariantId;
+  colourName?: string;
   sku: string;
   name: string;
   finishLabel: string;

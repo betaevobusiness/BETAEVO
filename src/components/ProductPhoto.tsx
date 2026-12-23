@@ -14,12 +14,16 @@ interface ProductPhotoProps {
   height?: number;
 }
 
+const KNOWN_WEBP_PHOTOS = new Set<string>([
+  '/assets/aistudio/photo_2026-12-20_13-32-05_358901b7.jpg',
+  '/assets/aistudio/photo_2026-12-20_13-32-10_edf20f6b.jpg',
+  '/assets/aistudio/photo_2026-12-20_13-32-23_e7d87d42.jpg',
+  '/assets/aistudio/photo_2026-12-20_13-32-32_69cb0531.jpg',
+]);
+
 function getWebpSibling(src: string | null): string | null {
-  if (!src) return null;
-  if (src.startsWith('/assets/aistudio/') && src.endsWith('.jpg')) {
-    return src.slice(0, -4) + '.webp';
-  }
-  return null;
+  if (!src || !KNOWN_WEBP_PHOTOS.has(src)) return null;
+  return src.slice(0, -4) + '.webp';
 }
 
 export function ProductPhoto({

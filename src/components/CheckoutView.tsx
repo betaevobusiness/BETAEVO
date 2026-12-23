@@ -15,6 +15,12 @@ import {
   formatInr,
   TOP100_COUPON,
 } from '../config/commerce';
+import {
+  getCartItemKey,
+  getOrderItemColour,
+  getOrderItemImage,
+  getProductVariant,
+} from '../data/product';
 import { commerceService } from '../services/commerceService';
 import {
   CheckoutPriceCalculation,
@@ -30,6 +36,7 @@ import {
   StoreSettingsRecord,
   UserProfile,
 } from '../types/app';
+import { ExchangeNotice } from './ExchangeNotice';
 import { ProductPhoto } from './ProductPhoto';
 
 interface CheckoutViewProps {
@@ -37,6 +44,7 @@ interface CheckoutViewProps {
   currentUser: UserProfile | null;
   storeSettings: StoreSettingsRecord;
   onNavigate: (view: AppView) => void;
+  onRequireSignIn?: () => void;
   onOrderCreated: () => void;
   onOpenExchangePolicy: () => void;
 }
@@ -46,6 +54,7 @@ export function CheckoutView({
   currentUser,
   storeSettings,
   onNavigate,
+  onRequireSignIn,
   onOrderCreated,
   onOpenExchangePolicy,
 }: CheckoutViewProps) {
@@ -79,6 +88,7 @@ export function CheckoutView({
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<{
     id: string;
+    items: OrderRecord['items'];
     shippingAddress: OrderRecord['shippingAddress'];
     subtotalInr: number;
     couponCode: string | null;
@@ -258,19 +268,26 @@ export function CheckoutView({
           });
       }
 
+      const orderItems: OrderRecord['items'] = items.map((i) => {
+        const variant = getProductVariant(i.variantId);
+        return {
+          productId: i.productId,
+          variantId: variant.variantId,
+          colourName: i.colourName || variant.colourName,
+          sku: i.sku || variant.sku,
+          name: i.name,
+          finishLabel: i.finishLabel || variant.finishLabel,
+          quantity: i.quantity,
+          unitPriceInr: FLAGSHIP_PRICE_INR,
+          imageSrc: i.imageSrc || variant.thumbnailSrc,
+        };
+      });
+
       const orderId = await commerceService.createOrder({
         user: currentUser,
         customerPhone: snapshotAddress.mobile,
         shippingAddress: snapshotAddress,
-        items: items.map((i) => ({
-          productId: i.productId,
-          sku: i.sku,
-          name: i.name,
-          finishLabel: i.finishLabel,
-          quantity: i.quantity,
-          unitPriceInr: FLAGSHIP_PRICE_INR,
-          imageSrc: i.imageSrc,
-        })),
+        items: orderItems,
         subtotalInr: finalCalc.subtotalInr,
         couponCode: finalCalc.appliedCouponCode,
         discountInr: finalCalc.discountInr,
@@ -287,6 +304,7 @@ export function CheckoutView({
 
       setConfirmedOrder({
         id: orderId,
+        items: orderItems,
         shippingAddress: snapshotAddress,
         subtotalInr: finalCalc.subtotalInr,
         couponCode: finalCalc.appliedCouponCode,
@@ -334,6 +352,51 @@ export function CheckoutView({
               {confirmedOrder.gatewayMessage} No charge has been processed, and any coupon discount ({TOP100_COUPON.code}) is reserved only after confirmed payment.
             </p>
           </div>
+
+          {confirmedOrder.items.length > 0 && (
+            <div className="mt-6 rounded-xl border border-[#303644] bg-[#080B12]/60 p-4 text-xs">
+              <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
+                Ordered Item{confirmedOrder.items.length > 1 ? 's' : ''}
+              </p>
+              <ul className="mt-3 divide-y divide-[#303644]/70">
+                {confirmedOrder.items.map((item) => {
+                  const colour = getOrderItemColour(item);
+                  const imgSrc = getOrderItemImage(item);
+                  return (
+                    <li
+                      key={`${item.productId}::${item.variantId || colour}::${item.sku}`}
+                      className="flex items-center gap-3.5 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="h-14 w-16 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#151C2B]">
+                        <ProductPhoto
+                          src={imgSrc}
+                          kind="open-case"
+                          alt={`${item.name} — ${colour}`}
+                          imgClassName="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display text-sm font-semibold text-[#F5EFE3]">
+                          {item.name}
+                        </p>
+                        <p className="mt-0.5 text-[#A7ABB5]">
+                          Colour:{' '}
+                          <span className="font-medium text-[#F5EFE3]">
+                            {colour}
+                          </span>{' '}
+                          · Qty {item.quantity} ·{' '}
+                          <span className="font-mono">{item.sku}</span>
+                        </p>
+                      </div>
+                      <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
+                        {formatInr(item.unitPriceInr * item.quantity)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-[#303644] bg-[#080B12]/60 p-4 text-xs">
@@ -464,7 +527,9 @@ export function CheckoutView({
             </p>
             <button
               type="button"
-              onClick={() => onNavigate('login')}
+              onClick={() =>
+                onRequireSignIn ? onRequireSignIn() : onNavigate('login')
+              }
               className="rounded-lg bg-[#F27C72] px-5 py-2 text-xs font-semibold text-[#080B12] hover:bg-[#E56A60]"
             >
               Sign In
@@ -679,32 +744,49 @@ export function CheckoutView({
                 </div>
               ) : (
                 <ul className="mt-6 divide-y divide-[#303644]">
-                  {items.map((item) => (
-                    <li
-                      key={item.productId}
-                      className="flex items-center gap-4 py-4 first:pt-0"
-                    >
-                      <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#080B12]">
-                        <ProductPhoto
-                          src={item.imageSrc}
-                          kind={item.imageKind}
-                          alt={item.name}
-                          imgClassName="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-display text-sm font-bold text-[#F5EFE3]">
-                          {item.name}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[#A7ABB5]">
-                          Qty {item.quantity} · {formatInr(FLAGSHIP_PRICE_INR)} each
-                        </p>
-                      </div>
-                      <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
-                        {formatInr(FLAGSHIP_PRICE_INR * item.quantity)}
-                      </span>
-                    </li>
-                  ))}
+                  {items.map((item) => {
+                    const variant = getProductVariant(item.variantId);
+                    const colour = item.colourName || variant.colourName;
+                    return (
+                      <li
+                        key={getCartItemKey(item)}
+                        className="flex items-center gap-4 py-4 first:pt-0"
+                      >
+                        <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-[#303644] bg-[#080B12]">
+                          <ProductPhoto
+                            src={item.imageSrc || variant.thumbnailSrc}
+                            kind={item.imageKind}
+                            alt={`${item.name} — ${colour}`}
+                            imgClassName="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-display text-sm font-bold text-[#F5EFE3]">
+                            {item.name}
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#F5EFE3]/90">
+                            <span
+                              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-[#F5EFE3]/25"
+                              style={{
+                                background: `linear-gradient(135deg, ${variant.swatchColors[0]} 50%, ${variant.swatchColors[1]} 50%)`,
+                              }}
+                              aria-hidden="true"
+                            />
+                            <span>{colour}</span>
+                            <span className="font-mono text-[10px] text-[#A7ABB5]">
+                              · {item.sku || variant.sku}
+                            </span>
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#A7ABB5]">
+                            Qty {item.quantity} · {formatInr(FLAGSHIP_PRICE_INR)} each
+                          </p>
+                        </div>
+                        <span className="font-mono text-xs text-[#F5EFE3] tabular-nums">
+                          {formatInr(FLAGSHIP_PRICE_INR * item.quantity)}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 
@@ -795,18 +877,12 @@ export function CheckoutView({
                 </div>
               </dl>
 
-              <div className="mt-5 flex items-center justify-between rounded-xl border border-[#303644]/80 bg-[#080B12]/70 px-3.5 py-2.5 text-[11px]">
-                <span className="inline-flex items-center gap-1.5 text-[#F5EFE3]">
-                  <RefreshCcw className="h-3.5 w-3.5 text-[#F27C72]" />
-                  15-Day Exchange Available
-                </span>
-                <button
-                  type="button"
+              <div className="mt-5">
+                <ExchangeNotice
                   onClick={onOpenExchangePolicy}
-                  className="text-[#F27C72] underline underline-offset-4"
-                >
-                  Policy &amp; Terms
-                </button>
+                  surface="card"
+                  compact
+                />
               </div>
 
               {error && (

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { BETAEVO_PRODUCT, OPEN_CASE_PHOTO_URL } from '../data/product';
-import { AppView } from '../types/app';
+import { getProductVariant, OPEN_CASE_PHOTO_URL } from '../data/product';
+import { AppView, ProductVariantId } from '../types/app';
 import { LineReveal, MagneticButton } from './MotionPrimitives';
 import { ProductPhoto } from './ProductPhoto';
 
@@ -11,12 +11,19 @@ const Betaevo3DViewer = lazy(() =>
 
 interface HeroSectionProps {
   ready: boolean;
+  selectedVariantId: ProductVariantId;
   onNavigate: (view: AppView) => void;
 }
 
-export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
+export function HeroSection({
+  ready,
+  selectedVariantId,
+  onNavigate,
+}: HeroSectionProps) {
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const selectedVariant = getProductVariant(selectedVariantId);
+  const isBlack = selectedVariant.variantId === 'black';
 
   useEffect(() => {
     const prefersReduced =
@@ -74,7 +81,7 @@ export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
           className="relative z-10 flex flex-col items-start lg:col-span-5"
         >
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#F27C72]">
-            BETAEVO · {BETAEVO_PRODUCT.sku}
+            BETAEVO · {selectedVariant.sku}
           </p>
 
           <h1 className="font-display font-display-tracking mt-5 text-[clamp(2.9rem,6vw,5.15rem)] font-extrabold leading-[0.98] text-[#F5EFE3]">
@@ -82,7 +89,7 @@ export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
           </h1>
 
           <p className="mt-5 max-w-md text-sm leading-relaxed text-[#A7ABB5] sm:text-base">
-            {BETAEVO_PRODUCT.tagline}
+            {selectedVariant.tagline}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -109,21 +116,41 @@ export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
           ref={heroStageRef}
           className="relative h-[48vh] max-h-[740px] w-full sm:h-[56vh] lg:col-span-7 lg:h-[76vh]"
         >
-          <Suspense
-            fallback={
-              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/50 bg-[#080B12]">
-                <ProductPhoto
-                  src={OPEN_CASE_PHOTO_URL}
-                  kind="open-case"
-                  alt="BETAEVO Wireless Earbuds"
-                  priority
-                  imgClassName="h-full w-full object-cover"
-                />
-              </div>
-            }
-          >
-            <Betaevo3DViewer playIntro={ready} />
-          </Suspense>
+          {isBlack ? (
+            <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/60 bg-[#080B12]">
+              <ProductPhoto
+                key={selectedVariant.heroImageSrc}
+                src={selectedVariant.heroImageSrc}
+                kind="closed-case"
+                alt="BETAEVO Wireless Earbuds in Black"
+                priority
+                imgClassName="h-full w-full object-cover"
+              />
+              <div
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/55 via-transparent to-transparent"
+                aria-hidden="true"
+              />
+              <span className="pointer-events-none absolute bottom-4 left-4 rounded-lg border border-[#303644] bg-[#080B12]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5EFE3] backdrop-blur-sm">
+                Black Edition
+              </span>
+            </div>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-[#303644]/50 bg-[#080B12]">
+                  <ProductPhoto
+                    src={OPEN_CASE_PHOTO_URL}
+                    kind="open-case"
+                    alt="BETAEVO Wireless Earbuds in White / Chrome"
+                    priority
+                    imgClassName="h-full w-full object-cover"
+                  />
+                </div>
+              }
+            >
+              <Betaevo3DViewer playIntro={ready} />
+            </Suspense>
+          )}
         </div>
       </div>
 
@@ -133,7 +160,7 @@ export function HeroSection({ ready, onNavigate }: HeroSectionProps) {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#A7ABB5]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span>Pearl White &amp; Mirror Chrome</span>
+            <span>{selectedVariant.colourName}</span>
             <span aria-hidden="true" className="text-[#303644]">
               ·
             </span>

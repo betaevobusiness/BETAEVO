@@ -17,6 +17,7 @@ import {
   MAX_IMAGE_SIZE_BYTES,
   MAX_VIDEO_SIZE_BYTES,
 } from '../config/commerce';
+import { getOrderItemColour } from '../data/product';
 import { commerceService } from '../services/commerceService';
 import { evidenceService } from '../services/evidenceService';
 import {
@@ -218,6 +219,15 @@ export const ExchangeRequestModal: React.FC<ExchangeRequestModalProps> = ({
               <p className="mt-0.5 text-sm font-medium text-[#F5EFE3]">
                 {firstItem?.name || 'BETAEVO Wireless Earbuds'} ×{' '}
                 {firstItem?.quantity || 1}
+              </p>
+              <p className="mt-0.5 text-xs text-[#A7ABB5]">
+                Colour:{' '}
+                <span className="font-medium text-[#F5EFE3]">
+                  {order.items
+                    .map((i) => getOrderItemColour(i))
+                    .filter((v, idx, arr) => arr.indexOf(v) === idx)
+                    .join(', ')}
+                </span>
               </p>
             </div>
           </div>

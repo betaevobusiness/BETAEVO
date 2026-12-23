@@ -101,14 +101,32 @@ service cloud.firestore {
     function isValidOrderLineItem(item) {
       return item is map
         && item.keys().hasAll(['productId', 'sku', 'name', 'finishLabel', 'quantity', 'unitPriceInr'])
-        && item.keys().hasOnly(['productId', 'sku', 'name', 'finishLabel', 'quantity', 'unitPriceInr', 'imageSrc'])
+        && item.keys().hasOnly(['productId', 'variantId', 'colourName', 'sku', 'name', 'finishLabel', 'quantity', 'unitPriceInr', 'imageSrc'])
         && item.productId is string && item.productId.size() >= 1 && item.productId.size() <= 120
+        && (!('variantId' in item) || item.variantId in ['white-chrome', 'black'])
+        && (!('colourName' in item) || (item.colourName is string && item.colourName.size() >= 1 && item.colourName.size() <= 60))
         && item.sku is string && item.sku.size() >= 1 && item.sku.size() <= 60
         && item.name is string && item.name.size() >= 1 && item.name.size() <= 160
         && item.finishLabel is string && item.finishLabel.size() >= 1 && item.finishLabel.size() <= 120
         && item.quantity is number && item.quantity >= 1 && item.quantity <= 10
         && item.unitPriceInr == 1499
         && (!('imageSrc' in item) || (item.imageSrc is string && item.imageSrc.size() <= 300));
+    }
+
+    function isValidOrderItems(items, subtotalInr) {
+      return items is list && (
+        (items.size() == 1
+          && isValidOrderLineItem(items[0])
+          && subtotalInr == items[0].quantity * 1499)
+        ||
+        (items.size() == 2
+          && isValidOrderLineItem(items[0])
+          && isValidOrderLineItem(items[1])
+          && ('variantId' in items[0])
+          && ('variantId' in items[1])
+          && items[0].variantId != items[1].variantId
+          && subtotalInr == (items[0].quantity + items[1].quantity) * 1499)
+      );
     }
 
     function isValidOrder(data) {
@@ -118,10 +136,9 @@ service cloud.firestore {
         && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
         && isValidEmail(data.customerEmail)
         && (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 30))
-        && data.items is list && data.items.size() == 1
-        && isValidOrderLineItem(data.items[0])
         && isValidShippingAddressMap(data.shippingAddress)
-        && data.subtotalInr is number && data.subtotalInr == data.items[0].quantity * 1499
+        && data.subtotalInr is number
+        && isValidOrderItems(data.items, data.subtotalInr)
         && (!('couponCode' in data) || data.couponCode == null || (data.couponCode is string && data.couponCode.size() <= 40))
         && data.discountInr is number && (data.discountInr == 0 || (data.couponCode == 'TOP100' && data.discountInr == 400))
         && data.shippingInr is number && data.shippingInr >= 0 && data.shippingInr <= 2000

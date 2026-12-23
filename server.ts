@@ -66,7 +66,7 @@ You are the official BETAEVO Customer Support Assistant.
 Answer clearly, concisely, and strictly from the approved knowledge below:
 
 - Brand: BETAEVO (wireless audio brand).
-- Product: BETAEVO Wireless Earbuds (SKU: BE-001). Open-ear C-bridge clip-on earbuds with pearl-white upper charging case lid, mirror-chrome lower chassis, rear hinge, and USB-C charging port.
+- Product: BETAEVO Wireless Earbuds (SKU: BE-001). Open-ear C-bridge clip-on earbuds with USB-C charging port. Available in two colours, both priced at ₹1,499: White / Chrome (SKU: BE-001-WC) and Black (SKU: BE-001-BK).
 - Price: ₹1,499 (INR). Do not invent other prices or unconfirmed technical specs.
 - Coupon TOP100: Gives ₹400 off BE-001 (₹1,499 - ₹400 = ₹1,099 subtotal before any shipping/taxes). Strictly limited to the first 100 successfully paid and confirmed orders, one eligible use per customer. Unpaid or failed attempts do NOT consume the limit.
 - Payment Gateway: Checkout is prepared for Razorpay hosted checkout. Live payment collection activates once Razorpay credentials are connected. Never claim a payment succeeded unless confirmed by an actual order record.
@@ -832,6 +832,7 @@ async function startServer() {
         top100Max?: unknown;
         ownOrders?: {
           id?: unknown;
+          itemsSummary?: unknown;
           orderStatus?: unknown;
           paymentStatus?: unknown;
           finalAmountInr?: unknown;
@@ -902,6 +903,7 @@ async function startServer() {
             .slice(0, 6)
             .map((o) => {
               const id = sanitizePromptToken(o?.id, 40);
+              const itemsSummary = sanitizePromptToken(o?.itemsSummary, 80);
               const orderStatus = sanitizePromptToken(o?.orderStatus, 40);
               const paymentStatus = sanitizePromptToken(o?.paymentStatus, 30);
               const amt = Number.isFinite(Number(o?.finalAmountInr))
@@ -910,7 +912,7 @@ async function startServer() {
               const coupon = sanitizePromptToken(o?.couponCode, 20);
               const deadline = sanitizePromptToken(o?.exchangeDeadlineAt, 40);
               if (!id) return '';
-              return `${id} [Status: ${orderStatus}, Payment: ${paymentStatus}${amt ? `, Total: ${amt}` : ''}${coupon ? `, Coupon: ${coupon}` : ''}${deadline ? `, Exchange until: ${deadline}` : ''}]`;
+              return `${id} [${itemsSummary ? `Items: ${itemsSummary}, ` : ''}Status: ${orderStatus}, Payment: ${paymentStatus}${amt ? `, Total: ${amt}` : ''}${coupon ? `, Coupon: ${coupon}` : ''}${deadline ? `, Exchange until: ${deadline}` : ''}]`;
             })
             .filter(Boolean)
             .join('; ')

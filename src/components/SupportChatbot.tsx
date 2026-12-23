@@ -12,6 +12,7 @@ import {
   matchPredefinedFaq,
   QUICK_FAQ_PROMPTS,
 } from '../config/faqResponses';
+import { getOrderItemColour } from '../data/product';
 import { authService } from '../services/authService';
 import { commerceService } from '../services/commerceService';
 import {
@@ -117,6 +118,9 @@ export const SupportChatbot: React.FC<SupportChatbotProps> = ({
 
       const orderSummary = orders.slice(0, 5).map((o) => ({
         id: o.id,
+        itemsSummary: o.items
+          .map((item) => `${getOrderItemColour(item)} x${item.quantity}`)
+          .join(', '),
         orderStatus: o.orderStatus,
         paymentStatus: o.paymentStatus,
         finalAmountInr: o.finalAmountInr,

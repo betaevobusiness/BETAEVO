@@ -1,15 +1,29 @@
 import { useEffect } from 'react';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { formatInr } from '../config/commerce';
-import { AppView, CartItem } from '../types/app';
+import {
+  getCartItemKey,
+  getProductVariant,
+  PRODUCT_VARIANTS,
+} from '../data/product';
+import { AppView, CartItem, ProductVariantId } from '../types/app';
 import { ProductPhoto } from './ProductPhoto';
 
 interface CartDrawerProps {
   open: boolean;
   items: CartItem[];
   onClose: () => void;
-  onUpdateQty: (productId: string, nextQty: number) => void;
-  onRemoveItem: (productId: string) => void;
+  onUpdateQty: (
+    productId: string,
+    variantId: ProductVariantId,
+    nextQty: number,
+  ) => void;
+  onChangeItemVariant: (
+    productId: string,
+    fromVariantId: ProductVariantId,
+    toVariantId: ProductVariantId,
+  ) => void;
+  onRemoveItem: (productId: string, variantId: ProductVariantId) => void;
   onNavigate: (view: AppView) => void;
 }
 
@@ -18,6 +32,7 @@ export function CartDrawer({
   items,
   onClose,
   onUpdateQty,
+  onChangeItemVariant,
   onRemoveItem,
   onNavigate,
 }: CartDrawerProps) {
@@ -103,79 +118,128 @@ export function CartDrawer({
             </div>
           ) : (
             <ul className="divide-y divide-[#303644]">
-              {items.map((item) => (
-                <li key={item.productId} className="flex gap-4 py-5 first:pt-0">
-                  <div className="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-[#303644] bg-[#151C2B]">
-                    <ProductPhoto
-                      src={item.imageSrc}
-                      kind={item.imageKind}
-                      alt={item.name}
-                      imgClassName="h-full w-full object-cover"
-                    />
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-sm font-bold text-[#F5EFE3]">
-                          {item.name}
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={() => onRemoveItem(item.productId)}
-                          aria-label={`Remove ${item.name}`}
-                          className="text-[#A7ABB5] transition-colors hover:text-[#F27C72]"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#A7ABB5]">
-                        {item.finishLabel}
-                      </p>
-                      <p className="mt-1 font-mono text-xs text-[#F5EFE3]/90 tabular-nums">
-                        {formatInr(item.unitPrice * item.quantity)}
-                      </p>
+              {items.map((item) => {
+                const itemKey = getCartItemKey(item);
+                const variant = getProductVariant(item.variantId);
+                return (
+                  <li key={itemKey} className="flex gap-4 py-5 first:pt-0">
+                    <div className="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-[#303644] bg-[#151C2B]">
+                      <ProductPhoto
+                        src={item.imageSrc || variant.thumbnailSrc}
+                        kind={item.imageKind}
+                        alt={`${item.name} — ${item.colourName || variant.colourName}`}
+                        imgClassName="h-full w-full object-cover"
+                      />
                     </div>
 
-                    <div className="mt-3 flex items-center gap-2">
-                      <div className="inline-flex items-center rounded-lg border border-[#303644] bg-[#151C2B]">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateQty(
-                              item.productId,
-                              Math.max(1, item.quantity - 1),
-                            )
-                          }
-                          aria-label={`Decrease quantity for ${item.name}`}
-                          className="flex h-8 w-8 items-center justify-center text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="min-w-[2rem] text-center font-mono text-xs font-medium text-[#F5EFE3] tabular-nums">
-                          {item.quantity}
+                    <div className="flex flex-1 flex-col justify-between">
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-display text-sm font-bold text-[#F5EFE3]">
+                            {item.name}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onRemoveItem(item.productId, item.variantId)
+                            }
+                            aria-label={`Remove ${item.name} (${item.colourName || variant.colourName})`}
+                            className="text-[#A7ABB5] transition-colors hover:text-[#F27C72]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#F5EFE3]/90">
+                          <span
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-[#F5EFE3]/25"
+                            style={{
+                              background: `linear-gradient(135deg, ${variant.swatchColors[0]} 50%, ${variant.swatchColors[1]} 50%)`,
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span>{item.colourName || variant.colourName}</span>
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-[#F5EFE3]/90 tabular-nums">
+                          {formatInr(item.unitPrice * item.quantity)}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                        {PRODUCT_VARIANTS.map((opt) => {
+                          const isSelected = opt.variantId === item.variantId;
+                          return (
+                            <button
+                              key={opt.variantId}
+                              type="button"
+                              onClick={() =>
+                                onChangeItemVariant(
+                                  item.productId,
+                                  item.variantId,
+                                  opt.variantId,
+                                )
+                              }
+                              aria-pressed={isSelected}
+                              className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-medium transition-colors ${
+                                isSelected
+                                  ? 'border-[#F27C72] bg-[#F27C72]/10 text-[#F5EFE3]'
+                                  : 'border-[#303644] bg-[#151C2B] text-[#A7ABB5] hover:border-[#F5EFE3]/40 hover:text-[#F5EFE3]'
+                              }`}
+                            >
+                              <span
+                                className="inline-block h-2 w-2 rounded-full border border-[#F5EFE3]/20"
+                                style={{
+                                  background: `linear-gradient(135deg, ${opt.swatchColors[0]} 50%, ${opt.swatchColors[1]} 50%)`,
+                                }}
+                                aria-hidden="true"
+                              />
+                              <span>{opt.colourName}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-3 flex items-center gap-2">
+                        <div className="inline-flex items-center rounded-lg border border-[#303644] bg-[#151C2B]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateQty(
+                                item.productId,
+                                item.variantId,
+                                Math.max(1, item.quantity - 1),
+                              )
+                            }
+                            aria-label={`Decrease quantity for ${item.name} (${item.colourName || variant.colourName})`}
+                            className="flex h-8 w-8 items-center justify-center text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="min-w-[2rem] text-center font-mono text-xs font-medium text-[#F5EFE3] tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateQty(
+                                item.productId,
+                                item.variantId,
+                                Math.min(10, item.quantity + 1),
+                              )
+                            }
+                            aria-label={`Increase quantity for ${item.name} (${item.colourName || variant.colourName})`}
+                            className="flex h-8 w-8 items-center justify-center text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <span className="font-mono text-[10px] text-[#A7ABB5]">
+                          {item.sku}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateQty(
-                              item.productId,
-                              Math.min(10, item.quantity + 1),
-                            )
-                          }
-                          aria-label={`Increase quantity for ${item.name}`}
-                          className="flex h-8 w-8 items-center justify-center text-[#F5EFE3] transition-colors hover:text-[#F27C72]"
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
                       </div>
-                      <span className="font-mono text-[10px] text-[#A7ABB5]">
-                        {item.sku}
-                      </span>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

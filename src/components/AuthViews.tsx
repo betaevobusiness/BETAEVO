@@ -16,6 +16,7 @@ interface AuthViewsProps {
   currentUser: UserProfile | null;
   cartCount: number;
   onNavigate: (view: AppView) => void;
+  onAuthSuccess?: () => void;
   onSignOut: () => void;
 }
 
@@ -39,6 +40,7 @@ export function AuthViews({
   currentUser,
   cartCount,
   onNavigate,
+  onAuthSuccess,
   onSignOut,
 }: AuthViewsProps) {
   const [fullName, setFullName] = useState('');
@@ -86,7 +88,11 @@ export function AuthViews({
         if (!res.ok) {
           setError(res.message);
         } else {
-          onNavigate('home');
+          if (onAuthSuccess) {
+            onAuthSuccess();
+          } else {
+            onNavigate('home');
+          }
         }
       } finally {
         setBusy(false);
@@ -109,7 +115,11 @@ export function AuthViews({
       if (!res.ok) {
         setError(res.message);
       } else {
-        onNavigate('home');
+        if (onAuthSuccess) {
+          onAuthSuccess();
+        } else {
+          onNavigate('home');
+        }
       }
     } finally {
       setBusy(false);
@@ -144,7 +154,11 @@ export function AuthViews({
       if (!res.ok) {
         setError(res.message);
       } else {
-        onNavigate('home');
+        if (onAuthSuccess) {
+          onAuthSuccess();
+        } else {
+          onNavigate('home');
+        }
       }
     } finally {
       setBusy(false);

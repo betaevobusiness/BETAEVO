@@ -7,10 +7,16 @@ import {
   FLAGSHIP_SKU,
   formatInr,
 } from '../config/commerce';
-import { BetaevoProduct, CatalogItem } from '../types/app';
+import {
+  BetaevoProduct,
+  CatalogItem,
+  OrderItemSnapshot,
+  ProductVariant,
+  ProductVariantId,
+} from '../types/app';
 
 /**
- * Centralized uploaded photograph paths for BETAEVO.
+ * Centralized uploaded photograph paths for BETAEVO — White / Chrome variant.
  */
 export const OPEN_CASE_PHOTO_URL: string | null =
   '/assets/aistudio/photo_2026-12-20_13-32-10_edf20f6b.jpg';
@@ -21,16 +27,147 @@ export const CLOSED_CASE_PHOTO_URL: string | null =
 export const EARBUDS_MACRO_PHOTO_URL: string | null =
   '/assets/aistudio/photo_2026-12-20_13-32-23_e7d87d42.jpg';
 
+/**
+ * Centralized uploaded photograph paths for BETAEVO — Black variant.
+ */
+export const BLACK_STUDIO_PHOTO_URL =
+  '/assets/aistudio/photo_2026-12-23_10-27-14_6b791dac.jpg';
+export const BLACK_SPLASH_PHOTO_URL =
+  '/assets/aistudio/photo_2026-12-23_10-27-17_ba81281f.jpg';
+export const BLACK_LIFESTYLE_PHOTO_URL =
+  '/assets/aistudio/photo_2026-12-23_10-27-10_da2b08ac.jpg';
+
+export const DEFAULT_VARIANT_ID: ProductVariantId = 'white-chrome';
+
+export const PRODUCT_VARIANTS: ProductVariant[] = [
+  {
+    variantId: 'white-chrome',
+    colourName: 'White / Chrome',
+    finishLabel: 'White / Chrome',
+    sku: `${FLAGSHIP_SKU}-WC`,
+    swatchColors: ['#ECEBE5', '#C5C7C9'],
+    thumbnailSrc: OPEN_CASE_PHOTO_URL || '',
+    heroImageSrc: OPEN_CASE_PHOTO_URL || '',
+    availabilityLabel: 'In stock',
+    tagline:
+      'Pearl-white lid, mirror-chrome chassis, and open-ear C-bridge earbuds.',
+    caseFinishSpec: 'Pearl-white lid · Mirror-chrome lower body',
+    inTheBoxFinishLine: 'White / Chrome charging case',
+    media: [
+      {
+        id: 'wc-open-case',
+        label: 'Open case',
+        alt: 'BETAEVO Wireless Earbuds in White / Chrome seated inside the open pearl-white and mirror-chrome charging case next to the closed case on dark stone',
+        kind: 'open-case',
+        src: OPEN_CASE_PHOTO_URL,
+      },
+      {
+        id: 'wc-case-and-earbuds',
+        label: 'Full set',
+        alt: 'BETAEVO White / Chrome closed and open charging cases displaying charging pins and left-right wells with both curved C-bridge earbuds in the foreground',
+        kind: 'open-case',
+        src: CASE_AND_EARBUDS_PHOTO_URL,
+      },
+      {
+        id: 'wc-closed-case',
+        label: 'Charging case',
+        alt: 'BETAEVO White / Chrome closed pearl-white and mirror-chrome charging case displaying the geometric BE monogram',
+        kind: 'closed-case',
+        src: CLOSED_CASE_PHOTO_URL,
+      },
+      {
+        id: 'wc-earbuds-macro',
+        label: 'Earbuds detail',
+        alt: 'Close-up of the BETAEVO White / Chrome curved C-bridge wireless earbuds with mirror-chrome housings and pearl-white arches',
+        kind: 'earbuds-macro',
+        src: EARBUDS_MACRO_PHOTO_URL,
+      },
+    ],
+  },
+  {
+    variantId: 'black',
+    colourName: 'Black',
+    finishLabel: 'Black',
+    sku: `${FLAGSHIP_SKU}-BK`,
+    swatchColors: ['#181B22', '#4B505B'],
+    thumbnailSrc: BLACK_STUDIO_PHOTO_URL,
+    heroImageSrc: BLACK_SPLASH_PHOTO_URL,
+    availabilityLabel: 'In stock',
+    tagline:
+      'Glossy dark finish with metallic sheen and open-ear C-bridge earbuds.',
+    caseFinishSpec: 'Glossy dark finish · Metallic black accents',
+    inTheBoxFinishLine: 'Black charging case',
+    media: [
+      {
+        id: 'bk-studio',
+        label: 'Studio view',
+        alt: 'BETAEVO Wireless Earbuds in Black with charging case resting on dark stone beside both curved C-bridge earbuds',
+        kind: 'open-case',
+        src: BLACK_STUDIO_PHOTO_URL,
+      },
+      {
+        id: 'bk-splash',
+        label: 'Dark edition',
+        alt: 'BETAEVO Wireless Earbuds in Black on dark marble pedestal surrounded by water splash',
+        kind: 'closed-case',
+        src: BLACK_SPLASH_PHOTO_URL,
+      },
+      {
+        id: 'bk-lifestyle',
+        label: 'Lifestyle',
+        alt: 'BETAEVO Wireless Earbuds in Black charging case and earbuds placed on a travertine tray outdoors',
+        kind: 'earbuds-macro',
+        src: BLACK_LIFESTYLE_PHOTO_URL,
+      },
+    ],
+  },
+];
+
+export function getProductVariant(variantId?: string | null): ProductVariant {
+  return (
+    PRODUCT_VARIANTS.find((v) => v.variantId === variantId) ??
+    PRODUCT_VARIANTS[0]
+  );
+}
+
+export function getOrderItemColour(item?: OrderItemSnapshot | null): string {
+  if (!item) return PRODUCT_VARIANTS[0].colourName;
+  if (item.colourName && item.colourName.trim()) return item.colourName;
+  if (item.variantId === 'black') return 'Black';
+  if (item.variantId === 'white-chrome') return 'White / Chrome';
+  if (item.finishLabel && item.finishLabel.trim()) return item.finishLabel;
+  return PRODUCT_VARIANTS[0].colourName;
+}
+
+export function getOrderItemImage(item?: OrderItemSnapshot | null): string | null {
+  if (item?.imageSrc) return item.imageSrc;
+  const variant = getProductVariant(
+    item?.variantId ||
+      (item?.finishLabel?.toLowerCase().includes('black')
+        ? 'black'
+        : 'white-chrome'),
+  );
+  return variant.thumbnailSrc || OPEN_CASE_PHOTO_URL;
+}
+
+export function getCartItemKey(item: {
+  productId: string;
+  variantId?: ProductVariantId;
+}): string {
+  return `${item.productId}::${item.variantId || DEFAULT_VARIANT_ID}`;
+}
+
 export const BETAEVO_PRODUCT: BetaevoProduct = {
   id: FLAGSHIP_PRODUCT_ID,
   sku: FLAGSHIP_SKU,
   name: FLAGSHIP_NAME,
   category: 'Wireless Audio',
-  tagline:
-    'Pearl-white lid, mirror-chrome chassis, and open-ear C-bridge earbuds.',
+  tagline: PRODUCT_VARIANTS[0].tagline,
   overview:
     'Compact metallic charging case with contoured clip-on earbuds. 15-day exchange policy from delivery.',
-  finishLabel: 'Pearl White / Mirror Chrome',
+  defaultVariantId: DEFAULT_VARIANT_ID,
+  variants: PRODUCT_VARIANTS,
+  finishLabel: 'White / Chrome',
   finishSwatches: [
     { label: 'Pearl White', colorHex: '#ECEBE5' },
     { label: 'Mirror Chrome', colorHex: '#C5C7C9' },
@@ -44,44 +181,15 @@ export const BETAEVO_PRODUCT: BetaevoProduct = {
       ? 'Free standard shipping'
       : formatInr(DEFAULT_SHIPPING_INR),
   shippingFee: DEFAULT_SHIPPING_INR,
-  media: [
-    {
-      id: 'open-case',
-      label: 'Open case',
-      alt: 'BETAEVO Wireless Earbuds seated inside the open pearl-white and mirror-chrome charging case next to the closed case on dark stone',
-      kind: 'open-case',
-      src: OPEN_CASE_PHOTO_URL,
-    },
-    {
-      id: 'case-and-earbuds',
-      label: 'Full set',
-      alt: 'BETAEVO closed and open charging cases displaying charging pins and left-right wells with both curved C-bridge earbuds in the foreground',
-      kind: 'open-case',
-      src: CASE_AND_EARBUDS_PHOTO_URL,
-    },
-    {
-      id: 'closed-case',
-      label: 'Charging case',
-      alt: 'BETAEVO closed pearl-white and mirror-chrome charging case displaying the geometric BE monogram',
-      kind: 'closed-case',
-      src: CLOSED_CASE_PHOTO_URL,
-    },
-    {
-      id: 'earbuds-macro',
-      label: 'Earbuds detail',
-      alt: 'Close-up of the BETAEVO curved C-bridge wireless earbuds with mirror-chrome housings and pearl-white arches',
-      kind: 'earbuds-macro',
-      src: EARBUDS_MACRO_PHOTO_URL,
-    },
-  ],
+  media: PRODUCT_VARIANTS[0].media,
   specs: [
     {
       label: 'Form factor',
       value: 'Open-ear C-bridge clip-on',
     },
     {
-      label: 'Case finish',
-      value: 'Pearl-white lid · Mirror-chrome lower body',
+      label: 'Available colours',
+      value: 'White / Chrome · Black',
     },
     {
       label: 'Charging port',
@@ -174,7 +282,7 @@ export const BETAEVO_PRODUCT: BetaevoProduct = {
   ],
   inTheBox: [
     'BETAEVO Wireless Earbuds (Left & Right)',
-    'Pearl-white & mirror-chrome charging case',
+    'Matching BETAEVO charging case',
   ],
 };
 
@@ -186,7 +294,7 @@ export const PRODUCT_CATALOG: CatalogItem[] = [
     id: BETAEVO_PRODUCT.id,
     sku: BETAEVO_PRODUCT.sku,
     name: BETAEVO_PRODUCT.name,
-    subtitle: 'Pearl White / Mirror Chrome · Open-Ear C-Bridge',
+    subtitle: 'White / Chrome & Black · Open-Ear C-Bridge',
     status: 'AVAILABLE',
     badgeLabel: 'BE-001',
     priceLabel: formatInr(FLAGSHIP_PRICE_INR),
