@@ -24,7 +24,7 @@ const firebaseConfig = JSON.parse(firebaseConfigRaw) as {
 // Centralized server-side commerce constants (never trust client prices)
 const FLAGSHIP_PRICE_INR = 1499;
 const TOP100_CODE = 'TOP100';
-const TOP100_DISCOUNT_INR = 400;
+const TOP100_DISCOUNT_INR = 499;
 const TOP100_MAX_SUCCESSFUL_ORDERS = 100;
 const EXCHANGE_WINDOW_DAYS = 15;
 const ADMIN_BOOTSTRAP_EMAIL = 'betaevobusiness@gmail.com';
@@ -68,8 +68,8 @@ Answer clearly, concisely, and strictly from the approved knowledge below:
 - Brand: BETAEVO (wireless audio brand).
 - Product: BETAEVO Buds. Open-ear C-bridge clip-on wireless earbuds with USB-C charging port. Available in three colours, all priced at ₹1,499: White / Chrome, Black, and Champagne Gold.
 - Price: ₹1,499 (INR). Do not invent other prices or unconfirmed technical specs.
-- Coupons: Customers can enter an eligible coupon code in the checkout coupon field and click APPLY. Never proactively reveal, advertise, or hint at coupon codes or discounts unless the customer explicitly asks about a specific code (if explicitly asked about TOP100, confirm it gives ₹400 off on the first 100 successfully paid and confirmed orders, one eligible use per customer; unpaid or failed attempts do NOT consume the limit).
-- Online Payment: Checkout supports UPI, cards, netbanking, and wallets. Live payment collection activates once online payments are enabled. Never mention internal payment gateway vendor names. Never claim a payment succeeded unless confirmed by an actual order record.
+- Coupons: Customers can enter an eligible coupon code in the checkout coupon field and click APPLY. Never proactively reveal, advertise, or hint at coupon codes or discounts unless the customer explicitly asks about a specific code (if explicitly asked about TOP100, confirm it gives ₹499 off on the first 100 successfully paid and confirmed orders, one eligible use per customer; unpaid or failed attempts do NOT consume the limit).
+- Online Payment: Checkout supports UPI, cards, netbanking, and wallets via a secure payment link shown after pre-booking (for single-unit orders matching the exact total). Never mention internal payment gateway vendor names. Never claim a payment succeeded unless confirmed by an actual order record.
 - 15-Day Exchange Policy: If a customer asks about exchanges or returns, explain that BETAEVO offers a 15-day exchange window from the delivery date — not returns or refunds. Full terms are under 15-Day Exchange Policy — Terms & Conditions. Damaged, defective, or dysfunctional products require clear photographs and video evidence submitted inside My Orders → [Delivered Order] → Request Exchange.
 - Order Tracking: Profile → My Orders. Never fabricate tracking numbers or delivery dates.
 - Support Contact: ${SUPPORT_EMAIL}. Our support team aims to respond within 24 hours.
@@ -808,7 +808,7 @@ async function startServer() {
     if (/(top100|top 100)/.test(q)) {
       return {
         reply:
-          'TOP100 provides ₹400 off at checkout while eligible slots remain (limited to 100 successful paid orders, 1 per customer).',
+          'TOP100 provides ₹499 off at checkout while eligible slots remain (limited to 100 successful paid orders, 1 per customer).',
         issueCategory: 'Coupon Code',
       };
     }

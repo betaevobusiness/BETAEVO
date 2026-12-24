@@ -80,7 +80,7 @@ export const PREDEFINED_FAQS: PredefinedFaqEntry[] = [
     category: 'Payment Information',
     question: 'How do I pay for my order?',
     answer:
-      'Checkout supports UPI, cards, netbanking, and wallets. Live payment collection activates once online payments are enabled. Card numbers and CVVs are never stored on this website.',
+      'Checkout supports UPI, cards, netbanking, and wallets through a secure payment link shown after you pre-book your order. Card numbers and CVVs are never stored on this website.',
     phrases: [
       'payment information',
       'how do i pay',

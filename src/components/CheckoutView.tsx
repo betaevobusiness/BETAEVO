@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  ExternalLink,
   Loader2,
   Lock,
   MapPin,
@@ -14,6 +15,7 @@ import {
   EXCHANGE_POLICY_TITLE,
   FLAGSHIP_PRICE_INR,
   formatInr,
+  getPaymentLinkForAmount,
 } from '../config/commerce';
 import {
   getCartItemKey,
@@ -84,7 +86,6 @@ export function CheckoutView({
   const paymentMethod: PaymentMethodId = 'razorpay';
   const [selectedPayOption, setSelectedPayOption] =
     useState<CheckoutPaymentOptionId>('upi');
-  const [razorpayConfigured, setRazorpayConfigured] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export function CheckoutView({
     shippingInr: number;
     taxInr: number;
     finalAmountInr: number;
-    gatewayMessage: string;
+    paymentLink: string | null;
   } | null>(null);
 
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
@@ -130,13 +131,6 @@ export function CheckoutView({
       storeSettings.taxRate,
     ],
   );
-
-  useEffect(() => {
-    paymentService
-      .getPublicConfig()
-      .then((cfg) => setRazorpayConfigured(cfg.razorpayConfigured))
-      .catch(() => setRazorpayConfigured(false));
-  }, []);
 
   useEffect(() => {
     if (skipNextAutoRecomputeRef.current) {
@@ -299,9 +293,9 @@ export function CheckoutView({
         paymentMethod,
       });
 
-      const gwResult = await paymentService.createRazorpayOrder(
-        orderId,
+      const paymentLink = getPaymentLinkForAmount(
         finalCalc.finalAmountInr,
+        finalCalc.appliedCouponCode,
       );
 
       setConfirmedOrder({
@@ -314,7 +308,7 @@ export function CheckoutView({
         shippingInr: finalCalc.shippingInr,
         taxInr: finalCalc.taxInr,
         finalAmountInr: finalCalc.finalAmountInr,
-        gatewayMessage: gwResult.message,
+        paymentLink,
       });
       onOrderCreated();
     } catch (err) {
@@ -346,14 +340,34 @@ export function CheckoutView({
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl border border-[#F27C72]/40 bg-[#F27C72]/10 p-4 text-xs leading-relaxed text-[#F5EFE3]">
-            <p className="font-semibold text-[#F27C72]">
-              Payment Pending Activation
-            </p>
-            <p className="mt-1 text-[#A7ABB5]">
-              {confirmedOrder.gatewayMessage} No charge has been processed, and any applied coupon discount is reserved only after confirmed payment.
-            </p>
-          </div>
+          {confirmedOrder.paymentLink ? (
+            <div className="mt-5 rounded-xl border border-[#F27C72]/45 bg-[#F27C72]/10 p-5">
+              <p className="text-sm font-semibold text-[#F5EFE3]">
+                Complete Your Payment — {formatInr(confirmedOrder.finalAmountInr)}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#A7ABB5]">
+                Your order is saved. Click below to pay securely via UPI, card, netbanking, or wallet. Keep your Order ID ({confirmedOrder.id}) for reference — status updates to Paid once confirmed.
+              </p>
+              <a
+                href={confirmedOrder.paymentLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F27C72] px-6 text-sm font-semibold text-[#080B12] transition-colors hover:bg-[#E56A60] sm:w-auto"
+              >
+                <span>Pay {formatInr(confirmedOrder.finalAmountInr)} Securely</span>
+                <ExternalLink className="h-4 w-4 shrink-0" />
+              </a>
+            </div>
+          ) : (
+            <div className="mt-5 rounded-xl border border-[#F27C72]/40 bg-[#F27C72]/10 p-4 text-xs leading-relaxed text-[#F5EFE3]">
+              <p className="font-semibold text-[#F27C72]">
+                Payment Link Pending
+              </p>
+              <p className="mt-1 text-[#A7ABB5]">
+                Your order for {formatInr(confirmedOrder.finalAmountInr)} is saved with Pending Payment status. Because this order total differs from our single-unit payment links, our team will share a payment link matching your exact total shortly.
+              </p>
+            </div>
+          )}
 
           {confirmedOrder.items.length > 0 && (
             <div className="mt-6 rounded-xl border border-[#303644] bg-[#080B12]/60 p-4 text-xs">
@@ -518,7 +532,7 @@ export function CheckoutView({
             Complete Your Order
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#A7ABB5]">
-            No card numbers or CVVs are collected on this website. Online payment activation is pending.
+            No card numbers or CVVs are collected on this website. Pre-book your order and complete payment securely on the next step.
           </p>
         </div>
 
@@ -693,8 +707,8 @@ export function CheckoutView({
                     Payment Method
                   </h2>
                 </div>
-                <span className="rounded-full border border-[#F27C72]/40 bg-[#F27C72]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#F27C72]">
-                  {razorpayConfigured ? 'Ready' : 'Pending Activation'}
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+                  Secure Checkout
                 </span>
               </div>
 
@@ -905,7 +919,7 @@ export function CheckoutView({
 
               <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#A7ABB5]">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#F27C72]" />
-                <span>Zero live charges — online payment is not active yet</span>
+                <span>Secure online payment link opens after pre-booking</span>
               </p>
             </div>
           </div>

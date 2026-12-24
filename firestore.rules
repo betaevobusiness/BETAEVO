@@ -152,7 +152,7 @@ service cloud.firestore {
         && data.subtotalInr is number
         && isValidOrderItems(data.items, data.subtotalInr)
         && (!('couponCode' in data) || data.couponCode == null || (data.couponCode is string && data.couponCode.size() <= 40))
-        && data.discountInr is number && (data.discountInr == 0 || (data.couponCode == 'TOP100' && data.discountInr == 400))
+        && data.discountInr is number && (data.discountInr == 0 || (data.couponCode == 'TOP100' && data.discountInr == 499))
         && data.shippingInr is number && data.shippingInr >= 0 && data.shippingInr <= 2000
         && data.taxInr is number && data.taxInr >= 0 && data.taxInr <= 5000
         && data.finalAmountInr is number && data.finalAmountInr == data.subtotalInr - data.discountInr + data.shippingInr + data.taxInr

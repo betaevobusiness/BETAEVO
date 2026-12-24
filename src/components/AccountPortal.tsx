@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Edit3,
+  ExternalLink,
   Eye,
   HelpCircle,
   Loader2,
@@ -25,6 +26,7 @@ import {
   FAQ_ITEMS,
   FLAGSHIP_PRODUCT_ID,
   formatInr,
+  getPaymentLinkForAmount,
   safeHttpsUrl,
   SUPPORT_EMAIL_PLACEHOLDER,
   SUPPORT_RESPONSE_SLA,
@@ -1507,6 +1509,33 @@ export const AccountPortal: React.FC<AccountPortalProps> = ({
               </button>
             </div>
             <div className="space-y-5 overflow-y-auto px-6 py-5 text-xs">
+              {selectedOrder.paymentStatus === 'PENDING_PAYMENT' &&
+                (() => {
+                  const link = getPaymentLinkForAmount(
+                    selectedOrder.finalAmountInr,
+                    selectedOrder.couponCode || null,
+                  );
+                  if (!link) return null;
+                  return (
+                    <div className="rounded-xl border border-[#F27C72]/45 bg-[#F27C72]/10 p-4">
+                      <p className="text-sm font-semibold text-[#F5EFE3]">
+                        Payment Pending — {formatInr(selectedOrder.finalAmountInr)}
+                      </p>
+                      <p className="mt-1 text-xs text-[#A7ABB5]">
+                        Finish paying securely via UPI, card, netbanking, or wallet. Status updates to Paid once confirmed.
+                      </p>
+                      <a
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#F27C72] px-5 text-xs font-semibold text-[#080B12] transition-colors hover:bg-[#E56A60]"
+                      >
+                        <span>Pay {formatInr(selectedOrder.finalAmountInr)} Securely</span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                    </div>
+                  );
+                })()}
               <div className="rounded-xl border border-[#303644] bg-[#080B12]/50 p-4">
                 <p className="text-[11px] uppercase tracking-wider text-[#A7ABB5]">
                   Items Ordered
