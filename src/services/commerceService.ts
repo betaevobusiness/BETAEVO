@@ -418,10 +418,16 @@ export const commerceService = {
     taxInr: number;
     finalAmountInr: number;
     paymentMethod: PaymentMethodId;
+    paymentReference?: string | null;
   }): Promise<string> {
     const orderId = makeShortId('BEORD');
     const path = `orders/${orderId}`;
     const nowIso = new Date().toISOString();
+    const cleanRef =
+      typeof params.paymentReference === 'string' &&
+      params.paymentReference.trim()
+        ? params.paymentReference.trim().slice(0, 160)
+        : null;
     try {
       await setDoc(doc(db, 'orders', orderId), {
         userId: params.user.id,
@@ -438,7 +444,7 @@ export const commerceService = {
         finalAmountInr: params.finalAmountInr,
         paymentMethod: params.paymentMethod,
         paymentStatus: 'PENDING_PAYMENT' as PaymentStatus,
-        paymentReference: null,
+        paymentReference: cleanRef,
         paidAt: null,
         orderStatus: 'Order Placed' as OrderStatus,
         trackingNumber: null,
@@ -448,7 +454,9 @@ export const commerceService = {
         timeline: [
           {
             status: 'Order Placed',
-            note: 'Order created. Payment pending gateway activation.',
+            note: cleanRef
+              ? `Payment reference ${cleanRef} submitted — awaiting verification.`
+              : 'Order created. Payment pending verification.',
             timestamp: nowIso,
           },
         ],

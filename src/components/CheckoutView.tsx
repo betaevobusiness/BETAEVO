@@ -311,11 +311,12 @@ export function CheckoutView({
         paymentLink,
       });
       onOrderCreated();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to place your order right now. Please try again.',
+          : 'Unable to continue to payment right now. Please try again.',
       );
     } finally {
       setBusy(false);
@@ -332,10 +333,12 @@ export function CheckoutView({
             </div>
             <div>
               <p className="font-mono text-xs uppercase tracking-wider text-emerald-300">
-                Order Created · Payment Pending
+                Ready for Payment · {confirmedOrder.id}
               </p>
               <h1 className="font-display text-2xl font-bold text-[#F5EFE3]">
-                {confirmedOrder.id}
+                {confirmedOrder.paymentLink
+                  ? `Complete Payment — ${formatInr(confirmedOrder.finalAmountInr)}`
+                  : confirmedOrder.id}
               </h1>
             </div>
           </div>
@@ -343,10 +346,10 @@ export function CheckoutView({
           {confirmedOrder.paymentLink ? (
             <div className="mt-5 rounded-xl border border-[#F27C72]/45 bg-[#F27C72]/10 p-5">
               <p className="text-sm font-semibold text-[#F5EFE3]">
-                Complete Your Payment — {formatInr(confirmedOrder.finalAmountInr)}
+                Pay securely to confirm your order
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#A7ABB5]">
-                Your order is saved. Click below to pay securely via UPI, card, netbanking, or wallet. Keep your Order ID ({confirmedOrder.id}) for reference — status updates to Paid once confirmed.
+                Click below to pay via UPI, credit/debit card, netbanking, or wallet. No extra step is needed after paying — once your payment is verified, your order moves to confirmed status in My Orders.
               </p>
               <a
                 href={confirmedOrder.paymentLink}
@@ -364,7 +367,7 @@ export function CheckoutView({
                 Payment Link Pending
               </p>
               <p className="mt-1 text-[#A7ABB5]">
-                Your order for {formatInr(confirmedOrder.finalAmountInr)} is saved with Pending Payment status. Because this order total differs from our single-unit payment links, our team will share a payment link matching your exact total shortly.
+                Because {formatInr(confirmedOrder.finalAmountInr)} differs from our single-unit instant payment links, our team will share a payment link matching your exact total shortly.
               </p>
             </div>
           )}
@@ -532,7 +535,7 @@ export function CheckoutView({
             Complete Your Order
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#A7ABB5]">
-            No card numbers or CVVs are collected on this website. Pre-book your order and complete payment securely on the next step.
+            No card numbers or CVVs are collected on this website. Enter your delivery details and complete payment securely on the next step.
           </p>
         </div>
 
@@ -914,12 +917,12 @@ export function CheckoutView({
                 className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F27C72] px-6 text-sm font-semibold text-[#080B12] transition-colors hover:bg-[#E56A60] disabled:opacity-60"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                {busy ? 'Creating Order…' : 'Pre Book Order'}
+                {busy ? 'Preparing Payment…' : 'Proceed to Payment'}
               </button>
 
               <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#A7ABB5]">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#F27C72]" />
-                <span>Secure online payment link opens after pre-booking</span>
+                <span>Secure online payment link opens on the next step</span>
               </p>
             </div>
           </div>

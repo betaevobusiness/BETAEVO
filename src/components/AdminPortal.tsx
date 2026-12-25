@@ -60,7 +60,8 @@ import { ProductPhoto } from './ProductPhoto';
 
 type AdminSection =
   | 'dashboard'
-  | 'orders'
+  | 'paid-orders'
+  | 'unpaid-orders'
   | 'exchanges'
   | 'customers'
   | 'products'
@@ -203,10 +204,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const metrics = useMemo(() => {
     const paidOrders = orders.filter((o) => o.paymentStatus === 'PAID');
+    const unpaidOrders = orders.filter((o) => o.paymentStatus !== 'PAID');
     const revenue = paidOrders.reduce((s, o) => s + o.finalAmountInr, 0);
-    const pendingPayment = orders.filter(
-      (o) => o.paymentStatus === 'PENDING_PAYMENT',
-    ).length;
+    const pendingPayment = unpaidOrders.length;
     const openExchanges = exchanges.filter(
       (e) => !['Rejected', 'Exchange Completed'].includes(e.status),
     ).length;
@@ -223,6 +223,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     return {
       totalOrders: orders.length,
       paidCount: paidOrders.length,
+      unpaidCount: unpaidOrders.length,
       pendingPayment,
       revenue,
       openExchanges,
@@ -259,10 +260,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     );
   }
 
-  const openOrderDrawer = (order: OrderRecord) => {
+  const openOrderDrawer = (
+    order: OrderRecord,
+    opts?: { prefillPaid?: boolean },
+  ) => {
     setSelectedOrder(order);
-    setOrderStatusDraft(order.orderStatus);
-    setPaymentStatusDraft(order.paymentStatus);
+    if (opts?.prefillPaid) {
+      setPaymentStatusDraft('PAID');
+      setOrderStatusDraft(
+        order.orderStatus === 'Order Placed'
+          ? 'Payment Confirmed'
+          : order.orderStatus,
+      );
+    } else {
+      setOrderStatusDraft(order.orderStatus);
+      setPaymentStatusDraft(order.paymentStatus);
+    }
     setPaymentRefDraft(order.paymentReference || '');
     setTrackingNoDraft(order.trackingNumber || '');
     setTrackingUrlDraft(order.trackingUrl || '');
@@ -498,7 +511,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     badge?: number;
   }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { id: 'orders', label: 'Orders', icon: <Package className="h-4 w-4" />, badge: metrics.totalOrders },
+    { id: 'paid-orders', label: 'Paid Orders (To Ship)', icon: <CheckCircle2 className="h-4 w-4 text-emerald-400" />, badge: metrics.paidCount },
+    { id: 'unpaid-orders', label: 'Unpaid / Pending', icon: <Package className="h-4 w-4 text-amber-300" />, badge: metrics.unpaidCount },
     { id: 'exchanges', label: 'Exchanges', icon: <RefreshCcw className="h-4 w-4" />, badge: metrics.openExchanges },
     { id: 'customers', label: 'Customers', icon: <Users className="h-4 w-4" />, badge: metrics.customers },
     { id: 'products', label: 'Products', icon: <Package className="h-4 w-4" /> },
@@ -512,15 +526,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   ];
 
   const qLower = searchQuery.trim().toLowerCase();
-  const filteredOrders = orders.filter((o) => {
+  const matchesOrderSearch = (o: OrderRecord) => {
     if (orderFilter !== 'ALL' && o.orderStatus !== orderFilter) return false;
     if (!qLower) return true;
     return (
       o.id.toLowerCase().includes(qLower) ||
       o.customerName.toLowerCase().includes(qLower) ||
-      o.customerEmail.toLowerCase().includes(qLower)
+      o.customerEmail.toLowerCase().includes(qLower) ||
+      (o.customerPhone || '').toLowerCase().includes(qLower) ||
+      (o.shippingAddress?.pinCode || '').toLowerCase().includes(qLower) ||
+      (o.paymentReference || '').toLowerCase().includes(qLower)
     );
-  });
+  };
+  const paidFilteredOrders = orders
+    .filter((o) => o.paymentStatus === 'PAID')
+    .filter(matchesOrderSearch);
+  const unpaidFilteredOrders = orders
+    .filter((o) => o.paymentStatus !== 'PAID')
+    .filter(matchesOrderSearch);
 
   const filteredExchanges = exchanges.filter((e) => {
     if (exchangeFilter !== 'ALL' && e.status !== exchangeFilter) return false;
@@ -685,16 +708,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </div>
               )}
 
-              {/* 2. ORDERS */}
-              {section === 'orders' && (
+              {/* 2. PAID ORDERS (READY TO SHIP) */}
+              {section === 'paid-orders' && (
                 <div className="space-y-4">
+                  <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 text-xs">
+                    <p className="font-semibold text-emerald-300">
+                      Verified Paid Customers — Ship Products Only to This List
+                    </p>
+                    <p className="mt-1 text-[#A7ABB5]">
+                      Every order shown here has confirmed payment (<span className="font-mono text-[#F5EFE3]">PAID</span>). Unpaid / incomplete checkouts are kept separately under <button type="button" onClick={() => setSection('unpaid-orders')} className="underline text-[#F5EFE3] hover:text-[#F27C72]">Unpaid / Pending</button>.
+                    </p>
+                  </div>
+
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="relative flex-1 min-w-[220px]">
                       <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#A7ABB5]" />
                       <input
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search order ID, name, or email…"
+                        placeholder="Search order ID, name, phone, email, pincode, or ref…"
                         className="w-full rounded-xl border border-[#303644] bg-[#10182A] py-2 pl-9 pr-4 text-xs text-[#F5EFE3] outline-none focus:border-[#F27C72]"
                       />
                     </div>
@@ -703,7 +735,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       onChange={(e) => setOrderFilter(e.target.value)}
                       className="rounded-xl border border-[#303644] bg-[#10182A] px-3.5 py-2 text-xs text-[#F5EFE3]"
                     >
-                      <option value="ALL">All Statuses</option>
+                      <option value="ALL">All Shipping Statuses</option>
                       {ORDER_STATUS_LIST.map((s) => (
                         <option key={s} value={s}>
                           {s}
@@ -711,28 +743,136 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       ))}
                     </select>
                   </div>
-                  <div className="overflow-x-auto rounded-2xl border border-[#303644] bg-[#10182A]">
+
+                  <div className="overflow-x-auto rounded-2xl border border-emerald-500/30 bg-[#10182A]">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-[#303644] bg-[#080B12]/70 text-[11px] uppercase tracking-wider text-[#A7ABB5]">
                         <tr>
-                          <th className="px-4 py-3">Order ID</th>
+                          <th className="px-4 py-3">Order &amp; Items</th>
                           <th className="px-4 py-3">Customer</th>
-                          <th className="px-4 py-3">Amount</th>
-                          <th className="px-4 py-3">Payment</th>
+                          <th className="px-4 py-3">Delivery Address</th>
+                          <th className="px-4 py-3">Amount / Ref</th>
                           <th className="px-4 py-3">Status</th>
                           <th className="px-4 py-3">Date</th>
                           <th className="px-4 py-3 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#303644]/60">
-                        {filteredOrders.length === 0 ? (
+                        {paidFilteredOrders.length === 0 ? (
                           <tr>
                             <td colSpan={7} className="px-4 py-10 text-center text-[#A7ABB5]">
-                              No orders match this view yet.
+                              No paid orders yet. Once you verify a payment under Unpaid / Pending and mark it Paid, it appears here ready to ship.
                             </td>
                           </tr>
                         ) : (
-                          filteredOrders.map((o) => (
+                          paidFilteredOrders.map((o) => (
+                            <tr key={o.id} className="hover:bg-[#151C2B]/50">
+                              <td className="px-4 py-3 font-mono font-medium text-[#F5EFE3]">
+                                <span className="block">{o.id}</span>
+                                <span className="mt-0.5 block font-sans text-[11px] font-normal text-[#A7ABB5]">
+                                  {o.items
+                                    .map(
+                                      (item) =>
+                                        `${getOrderItemColour(item)} × ${item.quantity}`,
+                                    )
+                                    .join(', ')}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="font-medium text-[#F5EFE3]">{o.customerName}</p>
+                                <p className="text-[11px] text-[#A7ABB5]">{o.customerPhone || o.shippingAddress.mobile}</p>
+                                <p className="text-[11px] text-[#A7ABB5]">{o.customerEmail}</p>
+                              </td>
+                              <td className="max-w-[230px] px-4 py-3 text-[11px] leading-relaxed text-[#A7ABB5]">
+                                {o.shippingAddress.houseNo}, {o.shippingAddress.street}
+                                {o.shippingAddress.landmark ? `, ${o.shippingAddress.landmark}` : ''},{' '}
+                                {o.shippingAddress.city}, {o.shippingAddress.state} —{' '}
+                                <span className="font-mono text-[#F5EFE3]">{o.shippingAddress.pinCode}</span>
+                              </td>
+                              <td className="px-4 py-3 font-mono tabular-nums text-[#F5EFE3]">
+                                <span className="text-emerald-300">{formatInr(o.finalAmountInr)}</span>
+                                {o.couponCode && (
+                                  <span className="block text-[10px] text-[#F27C72]">
+                                    {o.couponCode}
+                                  </span>
+                                )}
+                                {o.paymentReference && (
+                                  <span className="block text-[10px] text-[#A7ABB5]">
+                                    {o.paymentReference}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className="inline-block rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                  {o.orderStatus}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 font-mono text-[#A7ABB5]">
+                                {fmtDate(o.createdAt)}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => openOrderDrawer(o)}
+                                  className="rounded-lg border border-emerald-500/35 bg-[#151C2B] px-3 py-1.5 text-[11px] font-medium text-[#F5EFE3] hover:border-emerald-400"
+                                >
+                                  Manage
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 2B. UNPAID / PENDING CHECKOUTS */}
+              {section === 'unpaid-orders' && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-amber-400/35 bg-amber-400/10 p-4 text-xs">
+                    <p className="font-semibold text-amber-200">
+                      Unpaid / Pending Payment — Do NOT Ship Yet
+                    </p>
+                    <p className="mt-1 text-[#A7ABB5]">
+                      These customers reached checkout and opened the payment step, but payment has not been verified yet. Match their email, phone, or amount in your payment dashboard, then click <span className="font-semibold text-[#F5EFE3]">Mark Paid</span> to move them into <button type="button" onClick={() => setSection('paid-orders')} className="underline text-[#F5EFE3] hover:text-[#F27C72]">Paid Orders (To Ship)</button>.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[220px]">
+                      <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#A7ABB5]" />
+                      <input
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search order ID, name, phone, email, or pincode…"
+                        className="w-full rounded-xl border border-[#303644] bg-[#10182A] py-2 pl-9 pr-4 text-xs text-[#F5EFE3] outline-none focus:border-[#F27C72]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto rounded-2xl border border-[#303644] bg-[#10182A]">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#303644] bg-[#080B12]/70 text-[11px] uppercase tracking-wider text-[#A7ABB5]">
+                        <tr>
+                          <th className="px-4 py-3">Order &amp; Items</th>
+                          <th className="px-4 py-3">Customer</th>
+                          <th className="px-4 py-3">Amount</th>
+                          <th className="px-4 py-3">Payment Status</th>
+                          <th className="px-4 py-3">Date</th>
+                          <th className="px-4 py-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#303644]/60">
+                        {unpaidFilteredOrders.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="px-4 py-10 text-center text-[#A7ABB5]">
+                              No unpaid or pending checkouts right now.
+                            </td>
+                          </tr>
+                        ) : (
+                          unpaidFilteredOrders.map((o) => (
                             <tr key={o.id} className="hover:bg-[#151C2B]/50">
                               <td className="px-4 py-3 font-mono font-medium text-[#F5EFE3]">
                                 <span className="block">{o.id}</span>
@@ -747,6 +887,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                               </td>
                               <td className="px-4 py-3">
                                 <p className="text-[#F5EFE3]">{o.customerName}</p>
+                                <p className="text-[11px] text-[#A7ABB5]">{o.customerPhone || o.shippingAddress.mobile}</p>
                                 <p className="text-[11px] text-[#A7ABB5]">{o.customerEmail}</p>
                               </td>
                               <td className="px-4 py-3 font-mono tabular-nums text-[#F5EFE3]">
@@ -757,23 +898,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                                   </span>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-[#A7ABB5]">
-                                {o.paymentStatus}
-                              </td>
-                              <td className="px-4 py-3 text-[#F5EFE3]">
-                                {o.orderStatus}
+                              <td className="px-4 py-3">
+                                <span className="inline-block rounded-full border border-amber-400/35 bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">
+                                  {o.paymentStatus}
+                                </span>
                               </td>
                               <td className="px-4 py-3 font-mono text-[#A7ABB5]">
                                 {fmtDate(o.createdAt)}
                               </td>
                               <td className="px-4 py-3 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => openOrderDrawer(o)}
-                                  className="rounded-lg border border-[#303644] bg-[#151C2B] px-3 py-1.5 text-[11px] font-medium text-[#F5EFE3] hover:border-[#F27C72]/60"
-                                >
-                                  Manage
-                                </button>
+                                <div className="inline-flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => openOrderDrawer(o, { prefillPaid: true })}
+                                    className="rounded-lg bg-emerald-500/20 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30"
+                                  >
+                                    Mark Paid
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openOrderDrawer(o)}
+                                    className="rounded-lg border border-[#303644] bg-[#151C2B] px-3 py-1.5 text-[11px] font-medium text-[#F5EFE3] hover:border-[#F27C72]/60"
+                                  >
+                                    Details
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))
