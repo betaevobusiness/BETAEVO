@@ -80,7 +80,7 @@ service cloud.firestore {
     }
 
     function matchesAuthEmail(email) {
-      return !('email' in request.auth.token) || email == request.auth.token.email;
+      return !('email' in request.auth.token) || email.lower() == request.auth.token.email.lower();
     }
 
     function isValidShippingAddressMap(addr) {
@@ -380,12 +380,13 @@ service cloud.firestore {
       allow create: if isAdmin()
         && isValidId(redemptionId)
         && incoming().keys().hasAll(['couponCode', 'orderId', 'userId', 'customerEmail', 'discountInr', 'redeemedAt'])
-        && incoming().keys().hasOnly(['couponCode', 'orderId', 'userId', 'customerEmail', 'discountInr', 'redeemedAt'])
+        && incoming().keys().hasOnly(['couponCode', 'orderId', 'userId', 'customerEmail', 'discountInr', 'paymentReference', 'redeemedAt'])
         && incoming().couponCode is string && incoming().couponCode.size() >= 2 && incoming().couponCode.size() <= 40
         && isValidId(incoming().orderId)
         && isValidId(incoming().userId)
         && isValidEmail(incoming().customerEmail)
         && incoming().discountInr is number && incoming().discountInr >= 0 && incoming().discountInr <= 1000
+        && (!('paymentReference' in incoming()) || incoming().paymentReference == null || (incoming().paymentReference is string && incoming().paymentReference.size() <= 160))
         && incoming().redeemedAt == request.time;
       allow update, delete: if false;
     }
@@ -397,12 +398,13 @@ service cloud.firestore {
       allow create: if isAdmin()
         && isValidId(claimId)
         && incoming().keys().hasAll(['couponCode', 'orderId', 'userId', 'customerEmail', 'discountInr', 'redeemedAt'])
-        && incoming().keys().hasOnly(['couponCode', 'orderId', 'userId', 'customerEmail', 'discountInr', 'redeemedAt'])
+        && incoming().keys().hasOnly(['couponCode', 'orderId', 'userId', 'customerEmail', 'discountInr', 'paymentReference', 'redeemedAt'])
         && incoming().couponCode is string && incoming().couponCode.size() >= 2 && incoming().couponCode.size() <= 40
         && isValidId(incoming().orderId)
         && isValidId(incoming().userId)
         && isValidEmail(incoming().customerEmail)
         && incoming().discountInr is number && incoming().discountInr >= 0 && incoming().discountInr <= 1000
+        && (!('paymentReference' in incoming()) || incoming().paymentReference == null || (incoming().paymentReference is string && incoming().paymentReference.size() <= 160))
         && incoming().redeemedAt == request.time;
       allow update, delete: if false;
     }

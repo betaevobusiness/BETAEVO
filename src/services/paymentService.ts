@@ -7,6 +7,10 @@ import {
   SUPPORT_EMAIL_PLACEHOLDER,
   TOP100_COUPON,
 } from '../config/commerce';
+import {
+  calculateCheckoutPricing,
+  CheckoutPricingResult,
+} from '../lib/couponLogic';
 import { ServiceResult } from '../types/app';
 import { authService } from './authService';
 
@@ -45,20 +49,7 @@ export const CHECKOUT_PAYMENT_OPTIONS: CheckoutPaymentOption[] = [
   },
 ];
 
-export interface CheckoutPriceCalculation {
-  unitPriceInr: number;
-  quantity: number;
-  subtotalInr: number;
-  appliedCouponCode: string | null;
-  discountInr: number;
-  discountedSubtotalInr: number;
-  shippingInr: number;
-  taxRate: number;
-  taxInr: number;
-  finalAmountInr: number;
-  couponStatus: 'none' | 'applied' | 'exhausted' | 'already_used' | 'invalid';
-  couponMessage: string;
-}
+export type CheckoutPriceCalculation = CheckoutPricingResult;
 
 export interface PublicCommerceConfig {
   flagshipPriceInr: number;
@@ -78,74 +69,23 @@ function isJsonResponse(res: Response): boolean {
 function calculateCheckoutLocally(params: {
   quantity: number;
   couponCode?: string;
+  couponActive?: boolean;
   successfulRedemptions: number;
+  maxSuccessfulOrders?: number;
   customerAlreadyRedeemed: boolean;
   shippingInr?: number;
   taxRate?: number;
 }): CheckoutPriceCalculation {
-  const rawQty = Number(params.quantity);
-  const quantity = Number.isFinite(rawQty)
-    ? Math.min(10, Math.max(1, Math.floor(rawQty)))
-    : 1;
-
-  const subtotalInr = FLAGSHIP_PRICE_INR * quantity;
-  const rawCode = (params.couponCode || '').trim().toUpperCase().slice(0, 40);
-  const successfulRedemptions = Math.max(
-    0,
-    Math.floor(Number(params.successfulRedemptions) || 0),
-  );
-
-  let appliedCouponCode: string | null = null;
-  let discountInr = 0;
-  let couponStatus: CheckoutPriceCalculation['couponStatus'] = 'none';
-  let couponMessage = '';
-
-  if (rawCode) {
-    if (rawCode !== TOP100_COUPON.code) {
-      couponStatus = 'invalid';
-      couponMessage = `Coupon "${rawCode}" is not valid.`;
-    } else if (successfulRedemptions >= TOP100_COUPON.maxSuccessfulOrders) {
-      couponStatus = 'exhausted';
-      couponMessage =
-        'This coupon has reached its usage limit and is no longer available.';
-    } else if (params.customerAlreadyRedeemed) {
-      couponStatus = 'already_used';
-      couponMessage = 'TOP100 is limited to one eligible use per customer.';
-    } else {
-      appliedCouponCode = TOP100_COUPON.code;
-      discountInr = TOP100_COUPON.discountInr;
-      couponStatus = 'applied';
-      couponMessage = `TOP100 applied — ₹${TOP100_COUPON.discountInr} discount added.`;
-    }
-  }
-
-  const rawShipping = params.shippingInr ?? DEFAULT_SHIPPING_INR;
-  const shippingInr =
-    Number.isFinite(rawShipping) && rawShipping >= 0
-      ? Math.min(2000, Math.round(rawShipping))
-      : 0;
-  const rawTax = params.taxRate ?? DEFAULT_TAX_RATE;
-  const taxRate =
-    Number.isFinite(rawTax) && rawTax >= 0 && rawTax <= 0.3 ? rawTax : 0;
-
-  const discountedSubtotalInr = Math.max(0, subtotalInr - discountInr);
-  const taxInr = Math.round(discountedSubtotalInr * taxRate);
-  const finalAmountInr = discountedSubtotalInr + shippingInr + taxInr;
-
-  return {
-    unitPriceInr: FLAGSHIP_PRICE_INR,
-    quantity,
-    subtotalInr,
-    appliedCouponCode,
-    discountInr,
-    discountedSubtotalInr,
-    shippingInr,
-    taxRate,
-    taxInr,
-    finalAmountInr,
-    couponStatus,
-    couponMessage,
-  };
+  return calculateCheckoutPricing({
+    quantity: params.quantity,
+    couponCode: params.couponCode,
+    couponActive: params.couponActive,
+    successfulRedemptions: params.successfulRedemptions,
+    maxSuccessfulOrders: params.maxSuccessfulOrders,
+    customerAlreadyRedeemed: params.customerAlreadyRedeemed,
+    shippingInr: params.shippingInr ?? DEFAULT_SHIPPING_INR,
+    taxRate: params.taxRate ?? DEFAULT_TAX_RATE,
+  });
 }
 
 export const paymentService = {
@@ -172,19 +112,31 @@ export const paymentService = {
   async calculateCheckout(params: {
     quantity: number;
     couponCode?: string;
+    couponActive?: boolean;
     successfulRedemptions: number;
+    maxSuccessfulOrders?: number;
     customerAlreadyRedeemed: boolean;
     shippingInr?: number;
     taxRate?: number;
   }): Promise<CheckoutPriceCalculation> {
     try {
+      const token = await authService.getIdToken();
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
       const res = await fetch('/api/checkout/calculate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           quantity: params.quantity,
           couponCode: params.couponCode || '',
+          couponActive: params.couponActive !== false,
           successfulRedemptions: params.successfulRedemptions,
+          maxSuccessfulOrders:
+            params.maxSuccessfulOrders ?? TOP100_COUPON.maxSuccessfulOrders,
           customerAlreadyRedeemed: params.customerAlreadyRedeemed,
           shippingInr: params.shippingInr ?? DEFAULT_SHIPPING_INR,
           taxRate: params.taxRate ?? DEFAULT_TAX_RATE,

@@ -5,6 +5,14 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import {
+  calculateCheckoutPricing,
+  COUPON_FLAGSHIP_PRICE_INR,
+  COUPON_MESSAGES,
+  COUPON_TOP100_CODE,
+  COUPON_TOP100_DISCOUNT_INR,
+  COUPON_TOP100_MAX_SUCCESSFUL_ORDERS,
+} from './src/lib/couponLogic.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,10 +30,10 @@ const firebaseConfig = JSON.parse(firebaseConfigRaw) as {
 };
 
 // Centralized server-side commerce constants (never trust client prices)
-const FLAGSHIP_PRICE_INR = 1499;
-const TOP100_CODE = 'TOP100';
-const TOP100_DISCOUNT_INR = 499;
-const TOP100_MAX_SUCCESSFUL_ORDERS = 100;
+const FLAGSHIP_PRICE_INR = COUPON_FLAGSHIP_PRICE_INR;
+const TOP100_CODE = COUPON_TOP100_CODE;
+const TOP100_DISCOUNT_INR = COUPON_TOP100_DISCOUNT_INR;
+const TOP100_MAX_SUCCESSFUL_ORDERS = COUPON_TOP100_MAX_SUCCESSFUL_ORDERS;
 const EXCHANGE_WINDOW_DAYS = 15;
 const ADMIN_BOOTSTRAP_EMAIL = 'betaevobusiness@gmail.com';
 const SUPPORT_EMAIL =
@@ -362,6 +370,35 @@ function isRazorpayConfigured(): boolean {
   return Boolean(keyId && keySecret);
 }
 
+function verifyHmacHexSignature(
+  payload: Buffer | string,
+  secret: string,
+  signatureHex: string,
+): boolean {
+  if (!secret || !HEX64_REGEX.test(signatureHex)) return false;
+  const expectedHex = crypto
+    .createHmac('sha256', secret)
+    .update(payload)
+    .digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'hex');
+  const providedBuf = Buffer.from(signatureHex, 'hex');
+  if (expectedBuf.length !== providedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, providedBuf);
+}
+
+// Bounded in-memory webhook event deduplication guard (persistent dedup happens in DB transaction)
+const MAX_SEEN_WEBHOOK_EVENTS = 5000;
+const seenWebhookEvents = new Set<string>();
+function rememberWebhookEvent(eventKey: string): boolean {
+  if (seenWebhookEvents.has(eventKey)) return false;
+  if (seenWebhookEvents.size >= MAX_SEEN_WEBHOOK_EVENTS) {
+    const oldest = seenWebhookEvents.values().next().value;
+    if (oldest) seenWebhookEvents.delete(oldest);
+  }
+  seenWebhookEvents.add(eventKey);
+  return true;
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -580,93 +617,172 @@ async function startServer() {
     }
   });
 
+  // Razorpay webhook endpoint (must run with raw body BEFORE express.json)
+  app.post(
+    '/api/payments/razorpay/webhook',
+    express.raw({ type: 'application/json', limit: '512kb' }),
+    (req, res) => {
+      const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+      if (!webhookSecret) {
+        res.status(503).json({
+          ok: false,
+          configured: false,
+          couponRedeemed: false,
+          message:
+            'Webhook secret is not configured. Add RAZORPAY_WEBHOOK_SECRET in server environment secrets.',
+        });
+        return;
+      }
+
+      const rawBody = req.body;
+      const signature = String(req.headers['x-razorpay-signature'] || '').trim();
+      if (!Buffer.isBuffer(rawBody) || rawBody.length === 0 || !signature) {
+        res.status(400).json({
+          ok: false,
+          couponRedeemed: false,
+          message: 'Missing webhook payload or signature.',
+        });
+        return;
+      }
+
+      if (!verifyHmacHexSignature(rawBody, webhookSecret, signature)) {
+        res.status(401).json({
+          ok: false,
+          couponRedeemed: false,
+          message: 'Invalid webhook signature.',
+        });
+        return;
+      }
+
+      let eventPayload: {
+        event?: unknown;
+        payload?: {
+          payment?: {
+            entity?: {
+              id?: unknown;
+              order_id?: unknown;
+              amount?: unknown;
+              status?: unknown;
+              notes?: Record<string, unknown>;
+            };
+          };
+          order?: {
+            entity?: {
+              id?: unknown;
+              amount?: unknown;
+              status?: unknown;
+              notes?: Record<string, unknown>;
+            };
+          };
+        };
+      };
+
+      try {
+        eventPayload = JSON.parse(rawBody.toString('utf8'));
+      } catch {
+        res.status(400).json({
+          ok: false,
+          couponRedeemed: false,
+          message: 'Invalid webhook JSON payload.',
+        });
+        return;
+      }
+
+      const eventName =
+        typeof eventPayload.event === 'string' ? eventPayload.event : '';
+      const eventIdHeader = String(req.headers['x-razorpay-event-id'] || '').trim();
+      const paymentEntity = eventPayload.payload?.payment?.entity;
+      const orderEntity = eventPayload.payload?.order?.entity;
+      const paymentId =
+        typeof paymentEntity?.id === 'string' ? paymentEntity.id : '';
+      const dedupKey = eventIdHeader || `${eventName}:${paymentId || rawBody.length}`;
+
+      if (!rememberWebhookEvent(dedupKey)) {
+        res.status(200).json({
+          ok: true,
+          duplicate: true,
+          couponRedeemed: false,
+          message: 'Webhook event already processed.',
+        });
+        return;
+      }
+
+      if (eventName === 'payment.failed' || eventName === 'order.failed') {
+        res.status(200).json({
+          ok: true,
+          event: eventName,
+          couponRedeemed: false,
+          message: COUPON_MESSAGES.paymentNotCompleted,
+        });
+        return;
+      }
+
+      if (eventName === 'payment.captured' || eventName === 'order.paid') {
+        const orderRef =
+          (typeof paymentEntity?.notes?.orderId === 'string'
+            ? paymentEntity.notes.orderId
+            : '') ||
+          (typeof orderEntity?.notes?.orderId === 'string'
+            ? orderEntity.notes.orderId
+            : '');
+        res.status(501).json({
+          ok: false,
+          configured: true,
+          verified: true,
+          event: eventName,
+          orderId: orderRef || null,
+          paymentId: paymentId || null,
+          couponRedeemed: false,
+          message:
+            'Webhook signature verified. Connect server-side Firestore transaction credentials to persist PAID status and redeem TOP100 automatically.',
+        });
+        return;
+      }
+
+      res.status(200).json({
+        ok: true,
+        ignored: true,
+        event: eventName || 'unknown',
+        couponRedeemed: false,
+      });
+    },
+  );
+
   // JSON parser for remaining API routes
   app.use('/api', express.json({ limit: '512kb' }));
 
-  // Server-side authoritative price & coupon calculation
-  app.post('/api/checkout/calculate', (req, res) => {
+  // Server-side authoritative price & coupon calculation (never consumes coupon)
+  app.post('/api/checkout/calculate', async (req, res) => {
+    const caller = await verifyFirebaseBearerToken(req.headers.authorization);
     const body = (req.body || {}) as {
       quantity?: unknown;
       couponCode?: unknown;
+      couponActive?: unknown;
       successfulRedemptions?: unknown;
+      maxSuccessfulOrders?: unknown;
       customerAlreadyRedeemed?: unknown;
       shippingInr?: unknown;
       taxRate?: unknown;
     };
 
-    const rawQty = Number(body.quantity);
-    const quantity = Number.isFinite(rawQty)
-      ? Math.min(10, Math.max(1, Math.floor(rawQty)))
-      : 1;
-
-    const subtotalInr = FLAGSHIP_PRICE_INR * quantity;
-    const rawCode =
-      typeof body.couponCode === 'string'
-        ? body.couponCode.trim().toUpperCase().slice(0, 40)
-        : '';
-
-    const successfulRedemptions = Math.max(
-      0,
-      Math.floor(Number(body.successfulRedemptions) || 0),
-    );
-    const customerAlreadyRedeemed = Boolean(body.customerAlreadyRedeemed);
-
-    let appliedCouponCode: string | null = null;
-    let discountInr = 0;
-    let couponStatus: 'none' | 'applied' | 'exhausted' | 'already_used' | 'invalid' =
-      'none';
-    let couponMessage = '';
-
-    if (rawCode) {
-      if (rawCode !== TOP100_CODE) {
-        couponStatus = 'invalid';
-        couponMessage = `Coupon "${rawCode}" is not valid.`;
-      } else if (successfulRedemptions >= TOP100_MAX_SUCCESSFUL_ORDERS) {
-        couponStatus = 'exhausted';
-        couponMessage =
-          'This coupon has reached its usage limit and is no longer available.';
-      } else if (customerAlreadyRedeemed) {
-        couponStatus = 'already_used';
-        couponMessage = 'TOP100 is limited to one eligible use per customer.';
-      } else {
-        appliedCouponCode = TOP100_CODE;
-        discountInr = TOP100_DISCOUNT_INR;
-        couponStatus = 'applied';
-        couponMessage = `TOP100 applied — ₹${TOP100_DISCOUNT_INR} discount added.`;
-      }
-    }
-
-    const shippingInr =
-      typeof body.shippingInr === 'number' &&
-      Number.isFinite(body.shippingInr) &&
-      body.shippingInr >= 0
-        ? Math.min(2000, Math.round(body.shippingInr))
-        : 0;
-    const taxRate =
-      typeof body.taxRate === 'number' &&
-      Number.isFinite(body.taxRate) &&
-      body.taxRate >= 0 &&
-      body.taxRate <= 0.3
-        ? body.taxRate
-        : 0;
-
-    const discountedSubtotal = Math.max(0, subtotalInr - discountInr);
-    const taxInr = Math.round(discountedSubtotal * taxRate);
-    const finalAmountInr = discountedSubtotal + shippingInr + taxInr;
+    const result = calculateCheckoutPricing({
+      quantity: Number(body.quantity),
+      couponCode: typeof body.couponCode === 'string' ? body.couponCode : '',
+      couponActive: body.couponActive !== false,
+      successfulRedemptions: Number(body.successfulRedemptions) || 0,
+      maxSuccessfulOrders:
+        Number(body.maxSuccessfulOrders) || TOP100_MAX_SUCCESSFUL_ORDERS,
+      customerAlreadyRedeemed: Boolean(body.customerAlreadyRedeemed),
+      shippingInr:
+        typeof body.shippingInr === 'number' ? body.shippingInr : 0,
+      taxRate: typeof body.taxRate === 'number' ? body.taxRate : 0,
+    });
 
     res.json({
-      unitPriceInr: FLAGSHIP_PRICE_INR,
-      quantity,
-      subtotalInr,
-      appliedCouponCode,
-      discountInr,
-      discountedSubtotalInr: discountedSubtotal,
-      shippingInr,
-      taxRate,
-      taxInr,
-      finalAmountInr,
-      couponStatus,
-      couponMessage,
+      ...result,
+      // Explicitly reflect that applying a coupon never permanently redeems it.
+      couponRedeemed: false,
+      authenticatedCustomerUid: caller?.uid || null,
     });
   });
 
@@ -757,22 +873,19 @@ async function startServer() {
       return;
     }
 
-    const expectedHex = crypto
-      .createHmac('sha256', keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest('hex');
-
-    const matches = crypto.timingSafeEqual(
-      Buffer.from(expectedHex, 'hex'),
-      Buffer.from(razorpay_signature, 'hex'),
+    const matches = verifyHmacHexSignature(
+      `${razorpay_order_id}|${razorpay_payment_id}`,
+      keySecret,
+      razorpay_signature,
     );
 
     res.status(matches ? 200 : 400).json({
       ok: matches,
       configured: true,
+      couponRedeemed: false,
       message: matches
         ? 'Payment signature verified.'
-        : 'Payment signature verification failed.',
+        : COUPON_MESSAGES.paymentNotCompleted,
     });
   });
 

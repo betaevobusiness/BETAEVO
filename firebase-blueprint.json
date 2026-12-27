@@ -104,6 +104,7 @@
         "userId": { "type": "string", "maxLength": 128 },
         "customerEmail": { "type": "string", "maxLength": 254 },
         "discountInr": { "type": "number" },
+        "paymentReference": { "type": "string", "maxLength": 160 },
         "redeemedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["couponCode", "orderId", "userId", "customerEmail", "discountInr", "redeemedAt"]

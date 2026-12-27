@@ -24,6 +24,11 @@ import {
   TOP100_COUPON,
 } from '../config/commerce';
 import {
+  COUPON_MESSAGES,
+  isVerifiedPaidTop100Order,
+  normalizeEmail,
+} from '../lib/couponLogic';
+import {
   db,
   handleFirestoreError,
   OperationType,
@@ -329,8 +334,10 @@ export const commerceService = {
   },
 
   // ---------------- COUPONS (TOP100) ----------------
-  async getTop100CouponStatus(): Promise<CouponRecord> {
-    return cachedPublicRead('coupon:TOP100', 20_000, async () => {
+  async getTop100CouponStatus(options?: {
+    forceRefresh?: boolean;
+  }): Promise<CouponRecord> {
+    const loadCoupon = async (): Promise<CouponRecord> => {
       try {
         const snap = await getDoc(doc(db, 'coupons', TOP100_COUPON.code));
         if (!snap.exists()) {
@@ -366,18 +373,60 @@ export const commerceService = {
           updatedAt: new Date().toISOString(),
         };
       }
-    });
+    };
+
+    if (options?.forceRefresh) {
+      invalidatePublicCache('coupon:TOP100');
+      const fresh = await loadCoupon();
+      publicCache.set('coupon:TOP100', {
+        value: fresh,
+        expiresAt: Date.now() + 20_000,
+      });
+      return fresh;
+    }
+
+    return cachedPublicRead('coupon:TOP100', 20_000, loadCoupon);
   },
 
   async hasUserRedeemedTop100(userId: string): Promise<boolean> {
+    if (!userId) return false;
     try {
-      const snap = await getDoc(
+      const claimSnap = await getDoc(
         doc(db, 'couponUserClaims', `${TOP100_COUPON.code}_${userId}`),
       );
-      return snap.exists();
+      if (claimSnap.exists()) return true;
+    } catch {
+      // Continue to verify via the user's own paid orders.
+    }
+
+    try {
+      // Check ONLY verified PAID orders belonging to this user.
+      // Pending, initiated, failed, and cancelled orders NEVER block TOP100.
+      const q = query(
+        collection(db, 'orders'),
+        where('userId', '==', userId),
+        limit(50),
+      );
+      const snap = await getDocs(q);
+      return snap.docs.some((d) => isVerifiedPaidTop100Order(d.data()));
     } catch {
       return false;
     }
+  },
+
+  async hasEmailRedeemedTop100Admin(
+    email: string,
+    excludeOrderId?: string,
+  ): Promise<boolean> {
+    const normalized = normalizeEmail(email);
+    if (!normalized) return false;
+    const redemptions = await this.listCouponRedemptions();
+    return redemptions.some(
+      (r) =>
+        r.couponCode === TOP100_COUPON.code &&
+        normalizeEmail(r.customerEmail) === normalized &&
+        (!excludeOrderId || r.orderId !== excludeOrderId),
+    );
   },
 
   async listCouponRedemptions(): Promise<CouponRedemptionRecord[]> {
@@ -397,6 +446,9 @@ export const commerceService = {
           userId: String(data.userId || ''),
           customerEmail: String(data.customerEmail || ''),
           discountInr: Number(data.discountInr) || 0,
+          paymentReference: data.paymentReference
+            ? String(data.paymentReference)
+            : null,
           redeemedAt: tsToIso(data.redeemedAt),
         };
       });
@@ -428,11 +480,12 @@ export const commerceService = {
       params.paymentReference.trim()
         ? params.paymentReference.trim().slice(0, 160)
         : null;
+    const normalizedEmail = normalizeEmail(params.user.email);
     try {
       await setDoc(doc(db, 'orders', orderId), {
         userId: params.user.id,
         customerName: params.shippingAddress.fullName.slice(0, 120),
-        customerEmail: params.user.email.slice(0, 254),
+        customerEmail: normalizedEmail,
         customerPhone: params.customerPhone.slice(0, 30),
         items: params.items,
         shippingAddress: params.shippingAddress,
@@ -465,6 +518,28 @@ export const commerceService = {
       });
       return orderId;
     } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (
+        code === 'permission-denied' &&
+        params.couponCode === TOP100_COUPON.code
+      ) {
+        const [alreadyRedeemed, status] = await Promise.all([
+          this.hasUserRedeemedTop100(params.user.id),
+          this.getTop100CouponStatus({ forceRefresh: true }),
+        ]);
+        if (alreadyRedeemed) {
+          throw new Error(COUPON_MESSAGES.alreadyUsed);
+        }
+        if (
+          !status.active ||
+          status.successfulRedemptions >= status.maxSuccessfulOrders
+        ) {
+          throw new Error(COUPON_MESSAGES.invalidOrExpired);
+        }
+      }
       handleFirestoreError(error, OperationType.CREATE, path);
     }
   },
@@ -584,9 +659,25 @@ export const commerceService = {
       }
     }
 
+    const resolvedPaymentRef =
+      updates.paymentReference?.trim().slice(0, 160) ||
+      order.paymentReference ||
+      null;
+    const normalizedCustomerEmail = normalizeEmail(order.customerEmail);
+
     try {
       if (becamePaid && order.couponCode === TOP100_COUPON.code) {
-        // Atomic transaction ensures TOP100 never exceeds 100 successful paid orders!
+        // Secondary email check prevents the same email redeeming across accounts
+        const emailAlreadyRedeemed = await this.hasEmailRedeemedTop100Admin(
+          normalizedCustomerEmail,
+          order.id,
+        );
+        if (emailAlreadyRedeemed) {
+          throw new Error(COUPON_MESSAGES.alreadyUsed);
+        }
+
+        // Atomic, idempotent transaction ensures TOP100 is redeemed ONLY when
+        // payment is confirmed PAID, max 100 paid orders, 1 per customer.
         await runTransaction(db, async (tx) => {
           const couponRef = doc(db, 'coupons', TOP100_COUPON.code);
           const redemptionRef = doc(
@@ -613,17 +704,21 @@ export const commerceService = {
             ? Number(couponSnap.data().maxSuccessfulOrders) ||
               TOP100_COUPON.maxSuccessfulOrders
             : TOP100_COUPON.maxSuccessfulOrders;
+          const isCouponActive = couponSnap.exists()
+            ? Boolean(couponSnap.data().active)
+            : true;
 
           if (!redemptionSnap.exists()) {
+            if (!isCouponActive) {
+              throw new Error(COUPON_MESSAGES.invalidOrExpired);
+            }
             if (currentCount >= maxOrders) {
               throw new Error(
                 'TOP100 has already reached its 100 successful-order limit.',
               );
             }
             if (userClaimSnap.exists()) {
-              throw new Error(
-                'This customer has already redeemed TOP100 on a previous paid order.',
-              );
+              throw new Error(COUPON_MESSAGES.alreadyUsed);
             }
 
             if (couponSnap.exists()) {
@@ -643,30 +738,24 @@ export const commerceService = {
               });
             }
 
-            tx.set(redemptionRef, {
+            const redemptionPayload = {
               couponCode: TOP100_COUPON.code,
               orderId: order.id,
               userId: order.userId,
-              customerEmail: order.customerEmail,
+              customerEmail: normalizedCustomerEmail,
               discountInr: order.discountInr,
+              paymentReference: resolvedPaymentRef,
               redeemedAt: serverTimestamp(),
-            });
+            };
 
-            tx.set(userClaimRef, {
-              couponCode: TOP100_COUPON.code,
-              orderId: order.id,
-              userId: order.userId,
-              customerEmail: order.customerEmail,
-              discountInr: order.discountInr,
-              redeemedAt: serverTimestamp(),
-            });
+            tx.set(redemptionRef, redemptionPayload);
+            tx.set(userClaimRef, redemptionPayload);
           }
 
           tx.update(orderRef, {
             orderStatus: updates.orderStatus,
             paymentStatus: updates.paymentStatus,
-            paymentReference:
-              updates.paymentReference?.trim() || order.paymentReference || null,
+            paymentReference: resolvedPaymentRef,
             paidAt,
             trackingNumber:
               updates.trackingNumber?.trim() || order.trackingNumber || null,
@@ -677,12 +766,13 @@ export const commerceService = {
             updatedAt: serverTimestamp(),
           });
         });
+
+        invalidatePublicCache('coupon:TOP100');
       } else {
         await updateDoc(orderRef, {
           orderStatus: updates.orderStatus,
           paymentStatus: updates.paymentStatus,
-          paymentReference:
-            updates.paymentReference?.trim() || order.paymentReference || null,
+          paymentReference: resolvedPaymentRef,
           paidAt,
           trackingNumber:
             updates.trackingNumber?.trim() || order.trackingNumber || null,
@@ -706,7 +796,9 @@ export const commerceService = {
     } catch (error) {
       if (
         error instanceof Error &&
-        error.message.includes('TOP100')
+        (error.message.includes('TOP100') ||
+          error.message === COUPON_MESSAGES.alreadyUsed ||
+          error.message === COUPON_MESSAGES.invalidOrExpired)
       ) {
         throw error;
       }

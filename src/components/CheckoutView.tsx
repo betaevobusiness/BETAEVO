@@ -24,6 +24,7 @@ import {
   getOrderItemImage,
   getProductVariant,
 } from '../data/product';
+import { COUPON_MESSAGES } from '../lib/couponLogic';
 import { commerceService } from '../services/commerceService';
 import {
   CHECKOUT_PAYMENT_OPTIONS,
@@ -105,10 +106,10 @@ export function CheckoutView({
   const totalQty = items.reduce((sum, i) => sum + i.quantity, 0);
 
   const recomputePrice = useCallback(
-    async (codeToApply: string) => {
+    async (codeToApply: string, forceRefresh = false) => {
       const qty = Math.max(1, totalQty);
       const [couponStatus, alreadyUsed] = await Promise.all([
-        commerceService.getTop100CouponStatus(),
+        commerceService.getTop100CouponStatus({ forceRefresh }),
         currentUser
           ? commerceService.hasUserRedeemedTop100(currentUser.id)
           : Promise.resolve(false),
@@ -116,7 +117,9 @@ export function CheckoutView({
       const result = await paymentService.calculateCheckout({
         quantity: qty,
         couponCode: codeToApply,
+        couponActive: couponStatus.active,
         successfulRedemptions: couponStatus.successfulRedemptions,
+        maxSuccessfulOrders: couponStatus.maxSuccessfulOrders,
         customerAlreadyRedeemed: alreadyUsed,
         shippingInr: storeSettings.shippingInr,
         taxRate: storeSettings.taxRate,
@@ -131,6 +134,20 @@ export function CheckoutView({
       storeSettings.taxRate,
     ],
   );
+
+  // If the customer returns after cancelling or failing payment, inform them
+  // their promo code is still available. Never trust URL query params as proof of payment.
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const status = (params.get('payment') || '').toLowerCase();
+      if (status === 'cancelled' || status === 'canceled' || status === 'failed') {
+        setError(COUPON_MESSAGES.paymentNotCompleted);
+      }
+    } catch {
+      // Ignore malformed URLs
+    }
+  }, []);
 
   useEffect(() => {
     if (skipNextAutoRecomputeRef.current) {
@@ -169,7 +186,7 @@ export function CheckoutView({
     setCouponBusy(true);
     try {
       const code = couponInput.trim().toUpperCase();
-      const res = await recomputePrice(code);
+      const res = await recomputePrice(code, true);
       if (res.couponStatus === 'applied') {
         setAppliedCode(code);
       } else {
@@ -251,7 +268,16 @@ export function CheckoutView({
 
     setBusy(true);
     try {
-      const finalCalc = await recomputePrice(appliedCode);
+      const finalCalc = await recomputePrice(appliedCode, true);
+
+      // Never silently charge full price if a previously applied promo code became unavailable.
+      if (appliedCode && finalCalc.couponStatus !== 'applied') {
+        setAppliedCode('');
+        setError(
+          finalCalc.couponMessage || COUPON_MESSAGES.invalidOrExpired,
+        );
+        return;
+      }
 
       if (selectedAddressId === 'NEW' && saveToBook) {
         await commerceService
@@ -350,6 +376,12 @@ export function CheckoutView({
               </p>
               <p className="mt-1 text-xs leading-relaxed text-[#A7ABB5]">
                 Click below to pay via UPI, credit/debit card, netbanking, or wallet. No extra step is needed after paying — once your payment is verified, your order moves to confirmed status in My Orders.
+                {confirmedOrder.couponCode ? (
+                  <>
+                    {' '}
+                    Your promo code <span className="font-mono text-[#F5EFE3]">{confirmedOrder.couponCode}</span> is only redeemed after payment succeeds; if payment is cancelled or fails, you can try again with the same code.
+                  </>
+                ) : null}
               </p>
               <a
                 href={confirmedOrder.paymentLink}

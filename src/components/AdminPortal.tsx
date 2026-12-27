@@ -1130,6 +1130,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         <tr>
                           <th className="px-4 py-3">Order ID</th>
                           <th className="px-4 py-3">Customer Email</th>
+                          <th className="px-4 py-3">Payment Ref</th>
                           <th className="px-4 py-3">Discount</th>
                           <th className="px-4 py-3">Confirmed At</th>
                         </tr>
@@ -1137,7 +1138,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       <tbody className="divide-y divide-[#303644]/60">
                         {redemptions.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="px-4 py-8 text-center text-[#A7ABB5]">
+                            <td colSpan={5} className="px-4 py-8 text-center text-[#A7ABB5]">
                               No paid orders have consumed TOP100 yet.
                             </td>
                           </tr>
@@ -1146,6 +1147,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             <tr key={r.id}>
                               <td className="px-4 py-3 font-mono text-[#F5EFE3]">{r.orderId}</td>
                               <td className="px-4 py-3 text-[#A7ABB5]">{r.customerEmail}</td>
+                              <td className="px-4 py-3 font-mono text-[#A7ABB5]">
+                                {r.paymentReference || '—'}
+                              </td>
                               <td className="px-4 py-3 font-mono text-[#F27C72]">
                                 -{formatInr(r.discountInr)}
                               </td>

@@ -312,6 +312,7 @@ export interface CouponRedemptionRecord {
   userId: string;
   customerEmail: string;
   discountInr: number;
+  paymentReference: string | null;
   redeemedAt: string;
 }
 
