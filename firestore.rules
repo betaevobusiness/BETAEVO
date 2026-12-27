@@ -80,7 +80,9 @@ service cloud.firestore {
     }
 
     function matchesAuthEmail(email) {
-      return !('email' in request.auth.token) || email.lower() == request.auth.token.email.lower();
+      return !('email' in request.auth.token)
+        || !(request.auth.token.email is string)
+        || (email is string && email.lower() == request.auth.token.email.lower());
     }
 
     function isValidShippingAddressMap(addr) {
@@ -310,6 +312,17 @@ service cloud.firestore {
       }
     }
 
+    function isTop100AllowedForCreate(dbId, uid) {
+      return !exists(path('/databases/' + dbId + '/documents/couponUserClaims/TOP100_' + uid))
+        && (
+          !exists(path('/databases/' + dbId + '/documents/coupons/TOP100'))
+          || (
+            get(path('/databases/' + dbId + '/documents/coupons/TOP100')).data.active == true
+            && get(path('/databases/' + dbId + '/documents/coupons/TOP100')).data.successfulRedemptions < get(path('/databases/' + dbId + '/documents/coupons/TOP100')).data.maxSuccessfulOrders
+          )
+        );
+    }
+
     // Customer orders (strict owner-or-admin access, no self-marking as PAID)
     match /orders/{orderId} {
       allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
@@ -329,14 +342,7 @@ service cloud.firestore {
           || incoming().couponCode == null
           || (
             incoming().couponCode == 'TOP100'
-            && !exists(/databases/$(database)/documents/couponUserClaims/$('TOP100_' + request.auth.uid))
-            && (
-              !exists(/databases/$(database)/documents/coupons/TOP100)
-              || (
-                get(/databases/$(database)/documents/coupons/TOP100).data.active == true
-                && get(/databases/$(database)/documents/coupons/TOP100).data.successfulRedemptions < get(/databases/$(database)/documents/coupons/TOP100).data.maxSuccessfulOrders
-              )
-            )
+            && isTop100AllowedForCreate(database, request.auth.uid)
           )
         );
 

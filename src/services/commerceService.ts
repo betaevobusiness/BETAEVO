@@ -481,14 +481,40 @@ export const commerceService = {
         ? params.paymentReference.trim().slice(0, 160)
         : null;
     const normalizedEmail = normalizeEmail(params.user.email);
+    const sanitizedAddress: OrderRecord['shippingAddress'] = {
+      fullName: params.shippingAddress.fullName.trim().slice(0, 120),
+      mobile: params.shippingAddress.mobile.trim().slice(0, 24),
+      houseNo: params.shippingAddress.houseNo.trim().slice(0, 120),
+      street: params.shippingAddress.street.trim().slice(0, 200),
+      landmark: (params.shippingAddress.landmark || '').trim().slice(0, 160),
+      city: params.shippingAddress.city.trim().slice(0, 100),
+      state: params.shippingAddress.state.trim().slice(0, 100),
+      pinCode: params.shippingAddress.pinCode.trim().slice(0, 20),
+      country: params.shippingAddress.country.trim().slice(0, 80) || 'India',
+    };
+    const sanitizedPhone = (params.customerPhone || sanitizedAddress.mobile)
+      .trim()
+      .slice(0, 30);
+    const sanitizedItems = params.items.map((item) => ({
+      productId: String(item.productId || '').slice(0, 120),
+      variantId: item.variantId,
+      colourName: String(item.colourName || '').slice(0, 60),
+      sku: String(item.sku || '').slice(0, 60),
+      name: String(item.name || '').slice(0, 160),
+      finishLabel: String(item.finishLabel || '').slice(0, 120),
+      quantity: Math.min(10, Math.max(1, Math.floor(Number(item.quantity) || 1))),
+      unitPriceInr: item.unitPriceInr,
+      imageSrc: String(item.imageSrc || '').slice(0, 300),
+    }));
+
     try {
       await setDoc(doc(db, 'orders', orderId), {
         userId: params.user.id,
-        customerName: params.shippingAddress.fullName.slice(0, 120),
+        customerName: sanitizedAddress.fullName,
         customerEmail: normalizedEmail,
-        customerPhone: params.customerPhone.slice(0, 30),
-        items: params.items,
-        shippingAddress: params.shippingAddress,
+        customerPhone: sanitizedPhone,
+        items: sanitizedItems,
+        shippingAddress: sanitizedAddress,
         subtotalInr: params.subtotalInr,
         couponCode: params.couponCode,
         discountInr: params.discountInr,
@@ -522,6 +548,21 @@ export const commerceService = {
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code?: unknown }).code)
           : '';
+      console.error('Order creation rejected:', {
+        code,
+        hasCoupon: Boolean(params.couponCode),
+        couponCode: params.couponCode,
+        subtotalInr: params.subtotalInr,
+        discountInr: params.discountInr,
+        shippingInr: params.shippingInr,
+        taxInr: params.taxInr,
+        finalAmountInr: params.finalAmountInr,
+        itemCount: sanitizedItems.length,
+        variantIds: sanitizedItems.map((i) => i.variantId),
+        mobileLen: sanitizedAddress.mobile.length,
+        pinLen: sanitizedAddress.pinCode.length,
+        hasEmail: Boolean(normalizedEmail),
+      });
       if (
         code === 'permission-denied' &&
         params.couponCode === TOP100_COUPON.code

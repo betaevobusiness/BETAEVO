@@ -266,6 +266,27 @@ export function CheckoutView({
       };
     }
 
+    if (snapshotAddress.fullName.length < 1 || snapshotAddress.fullName.length > 120) {
+      setError('Please enter a valid full name (1–120 characters).');
+      return;
+    }
+    if (snapshotAddress.mobile.length < 6 || snapshotAddress.mobile.length > 24) {
+      setError('Please enter a valid mobile number (6–24 characters).');
+      return;
+    }
+    if (snapshotAddress.pinCode.length < 4 || snapshotAddress.pinCode.length > 20) {
+      setError('Please enter a valid PIN code (4–20 characters).');
+      return;
+    }
+    if (snapshotAddress.country.length < 2 || snapshotAddress.country.length > 80) {
+      setError('Please enter a valid country name.');
+      return;
+    }
+    if (!currentUser.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(currentUser.email.trim())) {
+      setError('Your account needs a valid email address before placing an order.');
+      return;
+    }
+
     setBusy(true);
     try {
       const finalCalc = await recomputePrice(appliedCode, true);
