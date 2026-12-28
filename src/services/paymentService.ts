@@ -135,8 +135,9 @@ export const paymentService = {
           couponCode: params.couponCode || '',
           couponActive: params.couponActive !== false,
           successfulRedemptions: params.successfulRedemptions,
-          maxSuccessfulOrders:
-            params.maxSuccessfulOrders ?? TOP100_COUPON.maxSuccessfulOrders,
+          ...(params.maxSuccessfulOrders !== undefined
+            ? { maxSuccessfulOrders: params.maxSuccessfulOrders }
+            : {}),
           customerAlreadyRedeemed: params.customerAlreadyRedeemed,
           shippingInr: params.shippingInr ?? DEFAULT_SHIPPING_INR,
           taxRate: params.taxRate ?? DEFAULT_TAX_RATE,

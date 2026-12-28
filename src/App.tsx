@@ -225,6 +225,93 @@ export default function App() {
     persistTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    const activeVariant = getProductVariant(selectedVariantId);
+    const metaByView: Record<
+      AppView,
+      { title: string; description: string; indexable: boolean }
+    > = {
+      home: {
+        title: 'BETAEVO Buds – Open-Ear Clip-On Wireless Earbuds India',
+        description:
+          'Shop BETAEVO Buds open-ear C-bridge clip-on wireless earbuds in White / Chrome, Black & Champagne Gold at ₹1,499 with ANC/ENC, quad mic & free shipping.',
+        indexable: true,
+      },
+      products: {
+        title: 'Shop BETAEVO Buds – All Colours | BETAEVO India',
+        description:
+          'Explore BETAEVO Buds in White / Chrome, Black & Champagne Gold. Open-ear C-bridge wireless earbuds with Bluetooth 5.3/5.4, quad mic & Type-C fast charging.',
+        indexable: true,
+      },
+      'product-detail': {
+        title: `BETAEVO Buds (${activeVariant.colourName}) – ₹1,499 | Open-Ear Earbuds`,
+        description: `Buy BETAEVO Buds in ${activeVariant.colourName} at ₹1,499. Open-ear C-bridge clip-on earbuds with ANC/ENC, quad mic, IPX5/IPX4 water resistance & free shipping.`,
+        indexable: true,
+      },
+      about: {
+        title: 'About BETAEVO – Wireless Audio Engineered in India',
+        description:
+          'Learn about BETAEVO and our mission to craft stylish, comfortable open-ear C-bridge clip-on wireless earbuds for everyday audio.',
+        indexable: true,
+      },
+      contact: {
+        title: 'Contact BETAEVO Support – Help & Orders',
+        description:
+          'Reach BETAEVO customer support for orders, product questions, or our 15-day exchange policy.',
+        indexable: true,
+      },
+      checkout: {
+        title: 'Secure Checkout | BETAEVO',
+        description: 'Complete your BETAEVO Buds order securely.',
+        indexable: false,
+      },
+      account: {
+        title: 'My Account | BETAEVO',
+        description: 'Manage your BETAEVO orders, addresses, and exchanges.',
+        indexable: false,
+      },
+      admin: {
+        title: 'Admin Portal | BETAEVO',
+        description: 'BETAEVO operations portal.',
+        indexable: false,
+      },
+      login: {
+        title: 'Sign In | BETAEVO',
+        description: 'Sign in to your BETAEVO account to track orders.',
+        indexable: false,
+      },
+      signup: {
+        title: 'Create Account | BETAEVO',
+        description: 'Create a BETAEVO account for fast checkout and tracking.',
+        indexable: false,
+      },
+    };
+    const meta = metaByView[activeView];
+    document.title = meta.title;
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', meta.description);
+    setMeta('meta[property="og:title"]', meta.title);
+    setMeta('meta[property="og:description"]', meta.description);
+    setMeta('meta[name="twitter:title"]', meta.title);
+    setMeta('meta[name="twitter:description"]', meta.description);
+    setMeta(
+      'meta[name="robots"]',
+      meta.indexable
+        ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        : 'noindex, nofollow',
+    );
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl && window.location.hostname.includes('betaevo.com')) {
+      canonicalEl.setAttribute('href', canonicalUrl);
+      setMeta('meta[property="og:url"]', canonicalUrl);
+      setMeta('meta[name="twitter:url"]', canonicalUrl);
+    }
+  }, [activeView, selectedVariantId]);
+
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);

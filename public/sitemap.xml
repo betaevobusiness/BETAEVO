@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://betaevo.com/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://betaevo.com/assets/aistudio/photo_2026-12-20_13-32-10_edf20f6b.jpg</image:loc>
+      <image:title>BETAEVO Buds White / Chrome Open-Ear Clip-On Wireless Earbuds</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://betaevo.com/assets/aistudio/photo_2026-12-23_10-27-14_6b791dac.jpg</image:loc>
+      <image:title>BETAEVO Buds Black Open-Ear Clip-On Wireless Earbuds</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://betaevo.com/assets/aistudio/photo_2026-12-23_13-48-07_888fd5a9.jpg</image:loc>
+      <image:title>BETAEVO Buds Champagne Gold Open-Ear Clip-On Wireless Earbuds</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://betaevo.com/?colour=white-chrome</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://betaevo.com/?colour=black</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://betaevo.com/?colour=champagne-gold</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+</urlset>

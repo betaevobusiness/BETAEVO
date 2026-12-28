@@ -30,12 +30,14 @@ import {
   TICKET_PRIORITY_LIST,
   TICKET_STATUS_LIST,
   TOP100_COUPON,
+  TOP_SPECIAL_COUPON,
 } from '../config/commerce';
 import {
   getDisplayProductName,
   getOrderItemColour,
   getOrderItemImage,
 } from '../data/product';
+import { getCouponDefinition } from '../lib/couponLogic';
 import { commerceService } from '../services/commerceService';
 import { paymentService, PublicCommerceConfig } from '../services/paymentService';
 import {
@@ -106,6 +108,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [exchanges, setExchanges] = useState<ExchangeRecord[]>([]);
   const [customers, setCustomers] = useState<UserProfile[]>([]);
   const [coupon, setCoupon] = useState<CouponRecord | null>(null);
+  const [specialCoupon, setSpecialCoupon] = useState<CouponRecord | null>(null);
+  const [togglingCoupon, setTogglingCoupon] = useState<string | null>(null);
   const [redemptions, setRedemptions] = useState<CouponRedemptionRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [tickets, setTickets] = useState<SupportTicketRecord[]>([]);
@@ -169,12 +173,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     if (!currentUser?.isAdmin) return;
     setLoading(true);
     try {
-      const [ord, exc, cust, cpn, red, rev, tkt, logs, stg, pub] =
+      const [ord, exc, cust, cpn, spCpn, red, rev, tkt, logs, stg, pub] =
         await Promise.all([
           commerceService.listAllOrdersAdmin().catch(() => []),
           commerceService.listAllExchangesAdmin().catch(() => []),
           commerceService.listAllCustomersAdmin().catch(() => []),
-          commerceService.getTop100CouponStatus().catch(() => null),
+          commerceService.getCouponStatus(TOP100_COUPON.code).catch(() => null),
+          commerceService.getCouponStatus(TOP_SPECIAL_COUPON.code).catch(() => null),
           commerceService.listCouponRedemptions().catch(() => []),
           commerceService.listAllReviewsAdmin().catch(() => []),
           commerceService.listAllTicketsAdmin().catch(() => []),
@@ -186,6 +191,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setExchanges(exc);
       setCustomers(cust);
       setCoupon(cpn);
+      setSpecialCoupon(spCpn);
       setRedemptions(red);
       setReviews(rev);
       setTickets(tkt);
@@ -234,8 +240,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       top100Used: coupon?.successfulRedemptions ?? 0,
       top100Max:
         coupon?.maxSuccessfulOrders ?? TOP100_COUPON.maxSuccessfulOrders,
+      top100Active: coupon ? coupon.active : true,
+      topSpecialUsed: specialCoupon?.successfulRedemptions ?? 0,
+      topSpecialMax:
+        specialCoupon?.maxSuccessfulOrders ??
+        TOP_SPECIAL_COUPON.maxSuccessfulOrders,
+      topSpecialActive: specialCoupon ? specialCoupon.active : true,
     };
-  }, [orders, exchanges, tickets, customers, reviews, coupon]);
+  }, [orders, exchanges, tickets, customers, reviews, coupon, specialCoupon]);
 
   if (!currentUser?.isAdmin) {
     return (
@@ -475,6 +487,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     }
   };
 
+  const handleToggleCoupon = async (code: string, nextActive: boolean) => {
+    setTogglingCoupon(code);
+    setBanner(null);
+    try {
+      await commerceService.adminSetCouponActive(currentUser, code, nextActive);
+      await loadData();
+      setBanner({
+        type: 'success',
+        text: `Coupon "${code}" ${nextActive ? 'activated' : 'paused'}.`,
+      });
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to update coupon.',
+      });
+    } finally {
+      setTogglingCoupon(null);
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settingsDraft) return;
@@ -704,6 +736,29 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                         {settings?.supportEmail}
                       </span>
                     </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-[#303644]/70 pt-3 text-xs">
+                      <span className="text-[#A7ABB5]">Active Coupons:</span>
+                      <button
+                        type="button"
+                        onClick={() => setSection('coupons')}
+                        className="rounded-lg border border-[#303644] bg-[#080B12] px-2.5 py-1 font-mono text-[11px] text-[#F5EFE3] hover:border-[#F27C72]/60"
+                      >
+                        {TOP100_COUPON.code}: {metrics.top100Used}/{metrics.top100Max}{' '}
+                        <span className={metrics.top100Active ? 'text-emerald-300' : 'text-amber-200'}>
+                          ({metrics.top100Active ? 'Active' : 'Paused'})
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSection('coupons')}
+                        className="rounded-lg border border-[#303644] bg-[#080B12] px-2.5 py-1 font-mono text-[11px] text-[#F5EFE3] hover:border-[#F27C72]/60"
+                      >
+                        {TOP_SPECIAL_COUPON.code}: {metrics.topSpecialUsed}/{metrics.topSpecialMax}{' '}
+                        <span className={metrics.topSpecialActive ? 'text-emerald-300' : 'text-amber-200'}>
+                          ({metrics.topSpecialActive ? 'Active' : 'Paused'})
+                        </span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1086,48 +1141,105 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 </div>
               )}
 
-              {/* 6. COUPONS (TOP100) */}
+              {/* 6. COUPONS (TOP100 & TOP SPECIAL) */}
               {section === 'coupons' && (
                 <div className="space-y-5">
-                  <div className="rounded-2xl border border-[#303644] bg-[#10182A] p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <p className="font-mono text-xs uppercase tracking-wider text-[#F27C72]">
-                          Launch Coupon
-                        </p>
-                        <h3 className="mt-1 font-display text-2xl font-bold text-[#F5EFE3]">
-                          {TOP100_COUPON.code}
-                        </h3>
-                        <p className="mt-1 text-xs text-[#A7ABB5]">
-                          {formatInr(TOP100_COUPON.discountInr)} off · 1 use per customer · Strictly capped at{' '}
-                          {metrics.top100Max} successfully paid & confirmed orders
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-display text-3xl font-bold tabular-nums text-[#F5EFE3]">
-                          {metrics.top100Used} / {metrics.top100Max}
-                        </p>
-                        <p className="text-xs text-emerald-300">
-                          {Math.max(0, metrics.top100Max - metrics.top100Used)} remaining
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#080B12]">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {[
+                      {
+                        code: TOP100_COUPON.code,
+                        label: 'Launch Coupon',
+                        discountInr: TOP100_COUPON.discountInr,
+                        finalPriceInr:
+                          FLAGSHIP_PRICE_INR - TOP100_COUPON.discountInr,
+                        used: metrics.top100Used,
+                        max: metrics.top100Max,
+                        active: metrics.top100Active,
+                      },
+                      {
+                        code: TOP_SPECIAL_COUPON.code,
+                        label: 'Special Discount Coupon',
+                        discountInr: TOP_SPECIAL_COUPON.discountInr,
+                        finalPriceInr:
+                          FLAGSHIP_PRICE_INR - TOP_SPECIAL_COUPON.discountInr,
+                        used: metrics.topSpecialUsed,
+                        max: metrics.topSpecialMax,
+                        active: metrics.topSpecialActive,
+                      },
+                    ].map((c) => (
                       <div
-                        className="h-full rounded-full bg-[#F27C72]"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.round((metrics.top100Used / metrics.top100Max) * 100),
-                          )}%`,
-                        }}
-                      />
-                    </div>
+                        key={c.code}
+                        className="rounded-2xl border border-[#303644] bg-[#10182A] p-6"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <p className="font-mono text-xs uppercase tracking-wider text-[#F27C72]">
+                                {c.label}
+                              </p>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                  c.active
+                                    ? 'border border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                                    : 'border border-amber-400/35 bg-amber-400/10 text-amber-200'
+                                }`}
+                              >
+                                {c.active ? 'Active' : 'Paused'}
+                              </span>
+                            </div>
+                            <h3 className="mt-1 font-display text-2xl font-bold text-[#F5EFE3]">
+                              {c.code}
+                            </h3>
+                            <p className="mt-1 text-xs text-[#A7ABB5]">
+                              {formatInr(c.discountInr)} off (final{' '}
+                              {formatInr(c.finalPriceInr)}) · 1 use per customer ·
+                              Capped at {c.max} paid orders
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-display text-3xl font-bold tabular-nums text-[#F5EFE3]">
+                              {c.used} / {c.max}
+                            </p>
+                            <p className="text-xs text-emerald-300">
+                              {Math.max(0, c.max - c.used)} remaining
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#080B12]">
+                          <div
+                            className="h-full rounded-full bg-[#F27C72]"
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.round((c.used / Math.max(1, c.max)) * 100),
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="mt-4 flex justify-end">
+                          <button
+                            type="button"
+                            disabled={togglingCoupon === c.code}
+                            onClick={() =>
+                              void handleToggleCoupon(c.code, !c.active)
+                            }
+                            className="rounded-lg border border-[#303644] bg-[#151C2B] px-3 py-1.5 text-[11px] font-medium text-[#F5EFE3] hover:border-[#F27C72]/60 disabled:opacity-50"
+                          >
+                            {togglingCoupon === c.code
+                              ? 'Updating…'
+                              : c.active
+                                ? 'Pause Coupon'
+                                : 'Activate Coupon'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                   <div className="overflow-x-auto rounded-2xl border border-[#303644] bg-[#10182A]">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-[#303644] bg-[#080B12]/70 text-[11px] uppercase tracking-wider text-[#A7ABB5]">
                         <tr>
+                          <th className="px-4 py-3">Coupon</th>
                           <th className="px-4 py-3">Order ID</th>
                           <th className="px-4 py-3">Customer Email</th>
                           <th className="px-4 py-3">Payment Ref</th>
@@ -1138,13 +1250,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       <tbody className="divide-y divide-[#303644]/60">
                         {redemptions.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="px-4 py-8 text-center text-[#A7ABB5]">
-                              No paid orders have consumed TOP100 yet.
+                            <td colSpan={6} className="px-4 py-8 text-center text-[#A7ABB5]">
+                              No paid orders have redeemed a coupon yet.
                             </td>
                           </tr>
                         ) : (
                           redemptions.map((r) => (
                             <tr key={r.id}>
+                              <td className="px-4 py-3 font-mono text-[#F27C72]">
+                                {r.couponCode}
+                              </td>
                               <td className="px-4 py-3 font-mono text-[#F5EFE3]">{r.orderId}</td>
                               <td className="px-4 py-3 text-[#A7ABB5]">{r.customerEmail}</td>
                               <td className="px-4 py-3 font-mono text-[#A7ABB5]">
@@ -1629,11 +1744,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   className="sm:col-span-2 rounded-xl border border-[#303644] bg-[#080B12] px-3 py-2 text-[#F5EFE3]"
                 />
               </div>
-              {selectedOrder.couponCode === TOP100_COUPON.code && (
-                <p className="rounded-lg border border-[#F27C72]/35 bg-[#F27C72]/10 p-2.5 text-[#F5EFE3]">
-                  Marking payment as <span className="font-semibold">PAID</span> atomically checks and increments the TOP100 redemption counter (max 100).
-                </p>
-              )}
+              {(() => {
+                const orderCouponDef = getCouponDefinition(
+                  selectedOrder.couponCode,
+                );
+                if (!orderCouponDef) return null;
+                return (
+                  <p className="rounded-lg border border-[#F27C72]/35 bg-[#F27C72]/10 p-2.5 text-[#F5EFE3]">
+                    Marking payment as <span className="font-semibold">PAID</span>{' '}
+                    atomically checks and redeems{' '}
+                    <span className="font-mono font-semibold">
+                      {orderCouponDef.code}
+                    </span>{' '}
+                    (max {orderCouponDef.maxSuccessfulOrders} paid orders, 1 per
+                    customer).
+                  </p>
+                );
+              })()}
             </div>
             <div className="flex justify-end gap-2 border-t border-[#303644] bg-[#080B12] px-6 py-4">
               <button type="button" onClick={() => setSelectedOrder(null)} className="rounded-lg border border-[#303644] px-4 py-2 text-xs text-[#A7ABB5]">

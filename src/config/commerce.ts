@@ -9,14 +9,24 @@ export const DEFAULT_TAX_RATE = 0;
 
 export const TOP100_COUPON = {
   code: 'TOP100',
+  docKey: 'TOP100',
   discountInr: 499,
   maxSuccessfulOrders: 100,
+  perCustomerLimit: 1,
+} as const;
+
+export const TOP_SPECIAL_COUPON = {
+  code: 'TOP SPECIAL',
+  docKey: 'TOP_SPECIAL',
+  discountInr: 999,
+  maxSuccessfulOrders: 50,
   perCustomerLimit: 1,
 } as const;
 
 export const PAYMENT_LINKS = {
   regular1499: 'https://rzp.io/rzp/PlMCXw0',
   discounted1000: 'https://rzp.io/rzp/l2HOpyd',
+  discounted500: '', // Add your ₹500 payment link here once created (used for TOP SPECIAL)
 } as const;
 
 export function getPaymentLinkForAmount(
@@ -25,6 +35,12 @@ export function getPaymentLinkForAmount(
 ): string | null {
   if (appliedCouponCode === TOP100_COUPON.code && finalAmountInr === 1000) {
     return safeHttpsUrl(PAYMENT_LINKS.discounted1000);
+  }
+  if (
+    appliedCouponCode === TOP_SPECIAL_COUPON.code &&
+    finalAmountInr === 500
+  ) {
+    return safeHttpsUrl(PAYMENT_LINKS.discounted500);
   }
   if (!appliedCouponCode && finalAmountInr === FLAGSHIP_PRICE_INR) {
     return safeHttpsUrl(PAYMENT_LINKS.regular1499);

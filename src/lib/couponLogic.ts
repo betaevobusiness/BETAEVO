@@ -1,10 +1,45 @@
 export const COUPON_TOP100_CODE = 'TOP100';
+export const COUPON_TOP_SPECIAL_CODE = 'TOP SPECIAL';
 export const COUPON_FLAGSHIP_PRICE_INR = 1499;
 export const COUPON_TOP100_DISCOUNT_INR = 499;
 export const COUPON_TOP100_MAX_SUCCESSFUL_ORDERS = 100;
+export const COUPON_TOP_SPECIAL_DISCOUNT_INR = 999;
+export const COUPON_TOP_SPECIAL_MAX_SUCCESSFUL_ORDERS = 50;
+
+export interface CouponDefinition {
+  code: string;
+  docKey: string;
+  discountInr: number;
+  maxSuccessfulOrders: number;
+  perCustomerLimit: number;
+  label: string;
+}
+
+export const COUPON_CATALOG: Record<string, CouponDefinition> = {
+  [COUPON_TOP100_CODE]: {
+    code: COUPON_TOP100_CODE,
+    docKey: 'TOP100',
+    discountInr: COUPON_TOP100_DISCOUNT_INR,
+    maxSuccessfulOrders: COUPON_TOP100_MAX_SUCCESSFUL_ORDERS,
+    perCustomerLimit: 1,
+    label: 'Launch Coupon',
+  },
+  [COUPON_TOP_SPECIAL_CODE]: {
+    code: COUPON_TOP_SPECIAL_CODE,
+    docKey: 'TOP_SPECIAL',
+    discountInr: COUPON_TOP_SPECIAL_DISCOUNT_INR,
+    maxSuccessfulOrders: COUPON_TOP_SPECIAL_MAX_SUCCESSFUL_ORDERS,
+    perCustomerLimit: 1,
+    label: 'Special Discount Coupon',
+  },
+};
+
+export function formatCouponAppliedMessage(discountInr: number): string {
+  return `Promo code applied successfully! You saved ₹${discountInr}.`;
+}
 
 export const COUPON_MESSAGES = {
-  applied: `Promo code applied successfully! You saved ₹${COUPON_TOP100_DISCOUNT_INR}.`,
+  applied: formatCouponAppliedMessage(COUPON_TOP100_DISCOUNT_INR),
   alreadyUsed: 'You have already used this promo code.',
   invalidOrExpired: 'Invalid or expired promo code.',
   paymentNotCompleted:
@@ -48,8 +83,27 @@ export function normalizeEmail(email: string | null | undefined): string {
   return (email || '').trim().toLowerCase().slice(0, 254);
 }
 
+/**
+ * Normalizes coupon code: trims outer whitespace, collapses internal runs of
+ * whitespace to a single space, and uppercases. Preserves the required space
+ * in "TOP SPECIAL" so "TOPSPECIAL" does not match.
+ */
 export function normalizeCouponCode(code: string | null | undefined): string {
-  return (code || '').trim().toUpperCase().slice(0, 40);
+  return (code || '').trim().replace(/\s+/g, ' ').toUpperCase().slice(0, 40);
+}
+
+export function getCouponDefinition(
+  code: string | null | undefined,
+): CouponDefinition | null {
+  const normalized = normalizeCouponCode(code);
+  if (!normalized) return null;
+  return COUPON_CATALOG[normalized] ?? null;
+}
+
+export function getCouponDocKey(
+  code: string | null | undefined,
+): string | null {
+  return getCouponDefinition(code)?.docKey ?? null;
 }
 
 /**
@@ -67,6 +121,7 @@ export function calculateCheckoutPricing(
 
   const subtotalInr = COUPON_FLAGSHIP_PRICE_INR * quantity;
   const rawCode = normalizeCouponCode(input.couponCode);
+  const couponDef = getCouponDefinition(rawCode);
   const successfulRedemptions = Math.max(
     0,
     Math.floor(Number(input.successfulRedemptions) || 0),
@@ -74,7 +129,9 @@ export function calculateCheckoutPricing(
   const maxSuccessfulOrders = Math.max(
     1,
     Math.floor(
-      Number(input.maxSuccessfulOrders) || COUPON_TOP100_MAX_SUCCESSFUL_ORDERS,
+      Number(input.maxSuccessfulOrders) ||
+        couponDef?.maxSuccessfulOrders ||
+        COUPON_TOP100_MAX_SUCCESSFUL_ORDERS,
     ),
   );
   const couponActive = input.couponActive !== false;
@@ -85,7 +142,7 @@ export function calculateCheckoutPricing(
   let couponMessage = '';
 
   if (rawCode) {
-    if (rawCode !== COUPON_TOP100_CODE || !couponActive) {
+    if (!couponDef || !couponActive) {
       couponStatus = 'invalid';
       couponMessage = COUPON_MESSAGES.invalidOrExpired;
     } else if (input.customerAlreadyRedeemed) {
@@ -95,10 +152,10 @@ export function calculateCheckoutPricing(
       couponStatus = 'exhausted';
       couponMessage = COUPON_MESSAGES.invalidOrExpired;
     } else {
-      appliedCouponCode = COUPON_TOP100_CODE;
-      discountInr = COUPON_TOP100_DISCOUNT_INR;
+      appliedCouponCode = couponDef.code;
+      discountInr = couponDef.discountInr;
       couponStatus = 'applied';
-      couponMessage = COUPON_MESSAGES.applied;
+      couponMessage = formatCouponAppliedMessage(couponDef.discountInr);
     }
   }
 
@@ -134,14 +191,30 @@ export function calculateCheckoutPricing(
 
 /**
  * Checks whether an order record represents a completed, verified redemption
+ * of the given coupon. Unpaid, pending, initiated, failed, and cancelled orders NEVER count.
+ */
+export function isVerifiedPaidCouponOrder(
+  order: {
+    paymentStatus?: string | null;
+    couponCode?: string | null;
+  },
+  expectedCode: string,
+): boolean {
+  const expectedNormalized = normalizeCouponCode(expectedCode);
+  return (
+    order.paymentStatus === 'PAID' &&
+    Boolean(expectedNormalized) &&
+    normalizeCouponCode(order.couponCode) === expectedNormalized
+  );
+}
+
+/**
+ * Checks whether an order record represents a completed, verified redemption
  * of TOP100. Unpaid, pending, initiated, failed, and cancelled orders NEVER count.
  */
 export function isVerifiedPaidTop100Order(order: {
   paymentStatus?: string | null;
   couponCode?: string | null;
 }): boolean {
-  return (
-    order.paymentStatus === 'PAID' &&
-    normalizeCouponCode(order.couponCode) === COUPON_TOP100_CODE
-  );
+  return isVerifiedPaidCouponOrder(order, COUPON_TOP100_CODE);
 }

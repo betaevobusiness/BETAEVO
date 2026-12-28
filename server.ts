@@ -734,7 +734,7 @@ async function startServer() {
           paymentId: paymentId || null,
           couponRedeemed: false,
           message:
-            'Webhook signature verified. Connect server-side Firestore transaction credentials to persist PAID status and redeem TOP100 automatically.',
+            'Webhook signature verified. Connect server-side Firestore transaction credentials to persist PAID status and redeem the applied promo code automatically.',
         });
         return;
       }
@@ -765,13 +765,15 @@ async function startServer() {
       taxRate?: unknown;
     };
 
+    const parsedMaxOrders = Number(body.maxSuccessfulOrders);
     const result = calculateCheckoutPricing({
       quantity: Number(body.quantity),
       couponCode: typeof body.couponCode === 'string' ? body.couponCode : '',
       couponActive: body.couponActive !== false,
       successfulRedemptions: Number(body.successfulRedemptions) || 0,
-      maxSuccessfulOrders:
-        Number(body.maxSuccessfulOrders) || TOP100_MAX_SUCCESSFUL_ORDERS,
+      ...(Number.isFinite(parsedMaxOrders) && parsedMaxOrders > 0
+        ? { maxSuccessfulOrders: parsedMaxOrders }
+        : {}),
       customerAlreadyRedeemed: Boolean(body.customerAlreadyRedeemed),
       shippingInr:
         typeof body.shippingInr === 'number' ? body.shippingInr : 0,

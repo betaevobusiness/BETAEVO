@@ -24,7 +24,11 @@ import {
   getOrderItemImage,
   getProductVariant,
 } from '../data/product';
-import { COUPON_MESSAGES } from '../lib/couponLogic';
+import {
+  COUPON_MESSAGES,
+  getCouponDefinition,
+  normalizeCouponCode,
+} from '../lib/couponLogic';
 import { commerceService } from '../services/commerceService';
 import {
   CHECKOUT_PAYMENT_OPTIONS,
@@ -108,15 +112,29 @@ export function CheckoutView({
   const recomputePrice = useCallback(
     async (codeToApply: string, forceRefresh = false) => {
       const qty = Math.max(1, totalQty);
-      const [couponStatus, alreadyUsed] = await Promise.all([
-        commerceService.getTop100CouponStatus({ forceRefresh }),
-        currentUser
-          ? commerceService.hasUserRedeemedTop100(currentUser.id)
-          : Promise.resolve(false),
-      ]);
+      const normalized = normalizeCouponCode(codeToApply);
+      const couponDef = getCouponDefinition(normalized);
+      const [couponStatus, alreadyUsed] = couponDef
+        ? await Promise.all([
+            commerceService.getCouponStatus(couponDef.code, { forceRefresh }),
+            currentUser
+              ? commerceService.hasUserRedeemedCoupon(
+                  currentUser.id,
+                  couponDef.code,
+                )
+              : Promise.resolve(false),
+          ])
+        : [
+            {
+              active: false,
+              successfulRedemptions: 0,
+              maxSuccessfulOrders: undefined,
+            },
+            false,
+          ];
       const result = await paymentService.calculateCheckout({
         quantity: qty,
-        couponCode: codeToApply,
+        couponCode: normalized,
         couponActive: couponStatus.active,
         successfulRedemptions: couponStatus.successfulRedemptions,
         maxSuccessfulOrders: couponStatus.maxSuccessfulOrders,
@@ -185,10 +203,10 @@ export function CheckoutView({
     setError(null);
     setCouponBusy(true);
     try {
-      const code = couponInput.trim().toUpperCase();
+      const code = normalizeCouponCode(couponInput);
       const res = await recomputePrice(code, true);
       if (res.couponStatus === 'applied') {
-        setAppliedCode(code);
+        setAppliedCode(res.appliedCouponCode || code);
       } else {
         if (appliedCode !== '') {
           skipNextAutoRecomputeRef.current = true;
@@ -420,7 +438,13 @@ export function CheckoutView({
                 Payment Link Pending
               </p>
               <p className="mt-1 text-[#A7ABB5]">
-                Because {formatInr(confirmedOrder.finalAmountInr)} differs from our single-unit instant payment links, our team will share a payment link matching your exact total shortly.
+                Our team will share a secure payment link matching your exact total of {formatInr(confirmedOrder.finalAmountInr)} shortly.
+                {confirmedOrder.couponCode ? (
+                  <>
+                    {' '}
+                    Your promo code <span className="font-mono text-[#F5EFE3]">{confirmedOrder.couponCode}</span> is only redeemed after payment succeeds.
+                  </>
+                ) : null}
               </p>
             </div>
           )}
