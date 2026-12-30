@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import {
   DEFAULT_SHIPPING_INR,
   DEFAULT_TAX_RATE,
@@ -188,6 +189,8 @@ function readInitialCart(): CartItem[] {
 
 export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home');
+  const activeViewRef = useRef<AppView>('home');
+  const viewHistoryRef = useRef<AppView[]>([]);
   const [accountTab, setAccountTab] = useState<AccountTab>('profile');
   const [theme, setTheme] = useState<ThemeMode>(() => readStoredTheme());
   const [selectedVariantId, setSelectedVariantId] = useState<ProductVariantId>(
@@ -361,15 +364,111 @@ export default function App() {
     }
   }, [cartItems]);
 
-  const handleNavigate = useCallback((view: AppView) => {
-    if (view !== 'login' && view !== 'signup' && view !== 'checkout') {
-      setReturnToCheckout(false);
+  useEffect(() => {
+    activeViewRef.current = activeView;
+  }, [activeView]);
+
+  useEffect(() => {
+    try {
+      const currentState = window.history.state as { betaevoView?: AppView } | null;
+      if (!currentState?.betaevoView) {
+        window.history.replaceState(
+          { ...currentState, betaevoView: activeViewRef.current },
+          '',
+          window.location.href,
+        );
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+
+    const onPopState = (event: PopStateEvent) => {
+      const state = event.state as { betaevoView?: AppView } | null;
+      const targetView: AppView = state?.betaevoView || 'home';
+      const stack = viewHistoryRef.current;
+      if (stack.length > 0 && stack[stack.length - 1] === targetView) {
+        stack.pop();
+      } else {
+        const idx = stack.lastIndexOf(targetView);
+        if (idx >= 0) {
+          stack.splice(idx);
+        }
+      }
+      setActiveView(targetView);
+      setCartOpen(false);
+      setActivePolicy(null);
+      setMenuOpen(false);
+      scrollController.scrollToTop(true);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const pushView = useCallback((view: AppView) => {
+    const prev = activeViewRef.current;
+    if (prev !== view) {
+      viewHistoryRef.current.push(prev);
+      if (viewHistoryRef.current.length > 40) {
+        viewHistoryRef.current.shift();
+      }
+      try {
+        window.history.pushState(
+          { betaevoView: view },
+          '',
+          window.location.href,
+        );
+      } catch {
+        // Ignore history API restrictions
+      }
     }
     setActiveView(view);
+  }, []);
+
+  const handleNavigate = useCallback(
+    (view: AppView) => {
+      if (view !== 'login' && view !== 'signup' && view !== 'checkout') {
+        setReturnToCheckout(false);
+      }
+      pushView(view);
+      setCartOpen(false);
+      setActivePolicy(null);
+      if (view === 'account') {
+        setAccountTab('profile');
+      }
+      scrollController.scrollToTop(true);
+    },
+    [pushView],
+  );
+
+  const handleGoBack = useCallback(() => {
     setCartOpen(false);
     setActivePolicy(null);
-    if (view === 'account') {
-      setAccountTab('profile');
+    setMenuOpen(false);
+    const stack = viewHistoryRef.current;
+    if (stack.length > 0) {
+      const prev = stack.pop()!;
+      setActiveView(prev);
+      try {
+        window.history.replaceState(
+          { betaevoView: prev },
+          '',
+          window.location.href,
+        );
+      } catch {
+        // Ignore history API restrictions
+      }
+    } else if (activeViewRef.current !== 'home') {
+      setActiveView('home');
+      try {
+        window.history.replaceState(
+          { betaevoView: 'home' },
+          '',
+          window.location.href,
+        );
+      } catch {
+        // Ignore history API restrictions
+      }
     }
     scrollController.scrollToTop(true);
   }, []);
@@ -378,32 +477,32 @@ export default function App() {
     setReturnToCheckout(true);
     setCartOpen(false);
     setActivePolicy(null);
-    setActiveView('login');
+    pushView('login');
     scrollController.scrollToTop(true);
-  }, []);
+  }, [pushView]);
 
   const handleAuthSuccess = useCallback(() => {
     setCartOpen(false);
     setActivePolicy(null);
     if (returnToCheckout) {
       setReturnToCheckout(false);
-      setActiveView('checkout');
+      pushView('checkout');
     } else {
-      setActiveView('home');
+      pushView('home');
     }
     scrollController.scrollToTop(true);
-  }, [returnToCheckout]);
+  }, [returnToCheckout, pushView]);
 
   const handleOpenSupport = useCallback(() => {
     if (currentUser) {
       setAccountTab('support');
-      setActiveView('account');
+      pushView('account');
       scrollController.scrollToTop(true);
     } else {
-      setActiveView('contact');
+      pushView('contact');
       scrollController.scrollToTop(true);
     }
-  }, [currentUser]);
+  }, [currentUser, pushView]);
 
   const addProductToCart = useCallback(
     (qty: number, variantId?: ProductVariantId) => {
@@ -465,14 +564,14 @@ export default function App() {
       setActivePolicy(null);
       if (!currentUser) {
         setReturnToCheckout(true);
-        setActiveView('login');
+        pushView('login');
       } else {
         setReturnToCheckout(false);
-        setActiveView('checkout');
+        pushView('checkout');
       }
       scrollController.scrollToTop(true);
     },
-    [addProductToCart, currentUser, selectedVariantId],
+    [addProductToCart, currentUser, selectedVariantId, pushView],
   );
 
   const handleUpdateQty = useCallback(
@@ -558,7 +657,17 @@ export default function App() {
     setCartOpen(false);
     setActivePolicy(null);
     setMenuOpen(false);
+    viewHistoryRef.current = [];
     setActiveView('home');
+    try {
+      window.history.replaceState(
+        { betaevoView: 'home' },
+        '',
+        window.location.href,
+      );
+    } catch {
+      // Ignore history API restrictions
+    }
     scrollController.scrollToTop(true);
   }, []);
 
@@ -581,11 +690,27 @@ export default function App() {
           theme={theme}
           onToggleTheme={handleToggleTheme}
           onNavigate={handleNavigate}
+          onBack={handleGoBack}
           onOpenCart={() => setCartOpen(true)}
           onMenuOpenChange={setMenuOpen}
         />
 
         <main>
+          {activeView !== 'home' && (
+            <div className="border-b border-[#303644]/60 bg-[#080B12] px-5 pt-[74px] sm:hidden">
+              <div className="flex h-11 items-center">
+                <button
+                  type="button"
+                  onClick={handleGoBack}
+                  aria-label="Go back"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#303644] bg-[#10182A] px-3 py-1.5 text-xs font-semibold text-[#F5EFE3] transition-colors hover:border-[#F27C72] hover:text-[#F27C72]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>Back</span>
+                </button>
+              </div>
+            </div>
+          )}
           {activeView === 'home' &&
             (!currentUser ? (
               <PublicLandingPage

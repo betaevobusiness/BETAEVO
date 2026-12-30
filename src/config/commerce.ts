@@ -26,7 +26,7 @@ export const TOP_SPECIAL_COUPON = {
 export const PAYMENT_LINKS = {
   regular1499: 'https://rzp.io/rzp/PlMCXw0',
   discounted1000: 'https://rzp.io/rzp/l2HOpyd',
-  discounted500: '', // Add your ₹500 payment link here once created (used for TOP SPECIAL)
+  discounted500: 'https://rzp.io/rzp/aWmgG3s',
 } as const;
 
 export function getPaymentLinkForAmount(

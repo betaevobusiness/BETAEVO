@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Menu,
   Moon,
@@ -21,6 +22,7 @@ interface HeaderProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onNavigate: (view: AppView) => void;
+  onBack?: () => void;
   onOpenCart: () => void;
   onMenuOpenChange?: (open: boolean) => void;
 }
@@ -44,6 +46,7 @@ export function Header({
   theme,
   onToggleTheme,
   onNavigate,
+  onBack,
   onOpenCart,
   onMenuOpenChange,
 }: HeaderProps) {
@@ -92,22 +95,39 @@ export function Header({
               : 'border-b border-[#303644] bg-[#080B12]/95'
         }`}
       >
-        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
-          {/* Left: Brand Lockup */}
-          <button
-            type="button"
-            onClick={() => handleNav('home')}
-            className="shrink-0 whitespace-nowrap text-[#F5EFE3] transition-opacity hover:opacity-80"
-            aria-label="BETAEVO Home"
-          >
-            <BrandLockup
-              markClassName="h-[19px] w-auto sm:h-[21px]"
-              textClassName="font-display text-[13px] font-bold tracking-[0.24em] sm:text-sm"
-            />
-          </button>
+        <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-5 sm:gap-6 sm:px-8 lg:px-12">
+          {/* Left: Back Button (non-home) + Brand Lockup */}
+          <div className="flex shrink-0 items-center gap-3">
+            {activeView !== 'home' && onBack && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onBack();
+                }}
+                aria-label="Go back"
+                title="Go back"
+                className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#303644] bg-[#10182A] px-2.5 text-[13px] font-semibold text-[#F5EFE3] transition-colors hover:border-[#F27C72] hover:text-[#F27C72] sm:inline-flex lg:px-3"
+              >
+                <ArrowLeft className="h-[16px] w-[16px]" strokeWidth={2} />
+                <span className="hidden lg:inline">Back</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleNav('home')}
+              className="shrink-0 whitespace-nowrap text-[#F5EFE3] transition-opacity hover:opacity-80"
+              aria-label="BETAEVO Home"
+            >
+              <BrandLockup
+                markClassName="h-[19px] w-auto sm:h-[21px]"
+                textClassName="font-display text-[13px] font-bold tracking-[0.24em] sm:text-sm"
+              />
+            </button>
+          </div>
 
           {/* Center (desktop): Home, Products, About Us, Contact Us */}
-          <nav aria-label="Primary" className="hidden items-center gap-8 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-5 md:flex lg:gap-8">
             {NAV_ITEMS.map((item) => {
               const isActive = item.activeMatch.includes(activeView);
               return (
